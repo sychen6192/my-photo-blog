@@ -1,8 +1,10 @@
 import React, { useState, useCallback } from 'react';
-import { insert, setIfMissing } from 'sanity';
+import { insert, set, setIfMissing, unset } from 'sanity';
 import type { ArrayOfObjectsInputProps } from 'sanity';
 import { DEFAULT_IMPORTER_URL, IMPORTER_URL_STORAGE_KEY } from '../lib/config';
 import type { ExifFields } from '../lib/exif';
+import { moveTarget, type PhotoLike } from '../lib/photoPatches';
+import { PhotoRow } from './PhotoRow';
 
 interface PhotoResult extends ExifFields {
   filename: string;
@@ -33,7 +35,8 @@ function readStoredUrl(): string {
 }
 
 export function BatchPhotoInput(props: ArrayOfObjectsInputProps) {
-  const { onChange, renderDefault } = props;
+  const { onChange, value } = props;
+  const photos = (value ?? []) as PhotoLike[];
 
   const [importerUrl, setImporterUrl] = useState(readStoredUrl);
   const [prefix, setPrefix] = useState('');
@@ -68,14 +71,14 @@ export function BatchPhotoInput(props: ArrayOfObjectsInputProps) {
         throw new Error(`HTTP ${res.status} ${detail}`.trim());
       }
       const data = (await res.json()) as { photos?: PhotoResult[] };
-      const photos = data.photos ?? [];
+      const imported = data.photos ?? [];
 
-      if (photos.length === 0) {
+      if (imported.length === 0) {
         setLog((l) => [...l, `找不到任何照片(prefix: ${p})`]);
         return;
       }
 
-      const newItems = photos.map((photo) => {
+      const newItems = imported.map((photo) => {
         const item: Record<string, unknown> = { _key: crypto.randomUUID(), _type: 'photo', filename: photo.filename };
         if (photo.camera) item.camera = photo.camera;
         if (photo.lens) item.lens = photo.lens;
@@ -85,14 +88,43 @@ export function BatchPhotoInput(props: ArrayOfObjectsInputProps) {
 
       onChange([setIfMissing([]), insert(newItems, 'after', [-1])]);
 
-      const withExif = photos.filter((ph) => ph.exif).length;
-      setLog((l) => [...l, `✅ 匯入 ${photos.length} 張(其中 ${withExif} 張帶到 EXIF)`]);
+      const withExif = imported.filter((ph) => ph.exif).length;
+      setLog((l) => [...l, `✅ 匯入 ${imported.length} 張(其中 ${withExif} 張帶到 EXIF)`]);
     } catch (err) {
       setLog((l) => [...l, `❌ 匯入失敗 — ${err instanceof Error ? err.message : '未知錯誤'}`]);
     } finally {
       setBusy(false);
     }
   }, [importerUrl, prefix, onChange]);
+
+  const handleCaptionCommit = useCallback(
+    (key: string, caption: string | undefined) => {
+      if (!key) return;
+      onChange(caption === undefined ? unset([{ _key: key }, 'title']) : set(caption, [{ _key: key }, 'title']));
+    },
+    [onChange],
+  );
+
+  const handleRemove = useCallback(
+    (key: string) => {
+      if (!key) return;
+      if (!window.confirm('確定要把這張從相簿移除?(R2 上的原檔不會被刪掉)')) return;
+      onChange(unset([{ _key: key }]));
+    },
+    [onChange],
+  );
+
+  const handleMove = useCallback(
+    (key: string, direction: -1 | 1) => {
+      const target = moveTarget(photos, key, direction);
+      if (!target) return;
+      const item = photos.find((photo) => photo._key === key);
+      if (!item) return;
+      // 先把自己抽掉再相對鄰居插回去;比整個陣列覆寫安全,不會蓋掉別處同時做的修改。
+      onChange([unset([{ _key: key }]), insert([item], target.position, [{ _key: target.anchorKey }])]);
+    },
+    [onChange, photos],
+  );
 
   return (
     <div>
@@ -142,7 +174,28 @@ export function BatchPhotoInput(props: ArrayOfObjectsInputProps) {
         )}
       </div>
 
-      {renderDefault(props)}
+      {photos.length === 0 ? (
+        <div style={{ fontSize: 13, color: 'var(--card-muted-fg-color, #aaa)', padding: '8px 0' }}>
+          還沒有照片。填上面的資料夾 prefix 匯入一批。
+        </div>
+      ) : (
+        <div>
+          <div style={{ fontSize: 12, color: 'var(--card-muted-fg-color, #aaa)', marginBottom: 4 }}>
+            共 {photos.length} 張,說明直接打在下面,離開欄位就會存。
+          </div>
+          {photos.map((photo, i) => (
+            <PhotoRow
+              key={photo._key ?? i}
+              photo={photo}
+              isFirst={i === 0}
+              isLast={i === photos.length - 1}
+              onCaptionCommit={handleCaptionCommit}
+              onRemove={handleRemove}
+              onMove={handleMove}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }

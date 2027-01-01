@@ -1,43 +1,66 @@
 /**
- * BatchPhotoInput 用的純計算邏輯。
- * 這裡刻意不 import 'sanity' —— 保持可以在 node 環境下單元測試,
- * 實際的 patch 由元件用 set / unset / insert 組出來。
+ * The logic behind the photo list in the Studio. It knows nothing about Sanity,
+ * so it can be tested without one; the component turns the results into patches.
  */
+import type { ExifFields } from '../../lib/exif';
 
-/** photos[] 陣列成員;只在意 _key,其餘欄位不影響計算。 */
+/** A member of `photos[]`. Only these fields matter here. */
 export interface PhotoLike {
   _key?: string;
+  filename?: string;
   [field: string]: unknown;
 }
 
-/** 搬移時要插在哪一筆的前面或後面。 */
+/** What the importer Worker returns for a file. */
+export interface ImportedPhoto extends ExifFields {
+  filename: string;
+}
+
+/** Fields the importer fills in and nobody types by hand. */
+const MEASURED = ['camera', 'lens', 'exif', 'takenAt', 'width', 'height'] as const;
+type Measured = Partial<Pick<ImportedPhoto, (typeof MEASURED)[number]>>;
+
+/**
+ * Compares a folder with the album. New files are added, so importing the same
+ * folder twice creates no duplicates. Photos that are already there only gain
+ * details they lack; nothing an editor changed is overwritten.
+ */
+export function mergeImport(
+  photos: PhotoLike[],
+  imported: ImportedPhoto[],
+): { added: ImportedPhoto[]; filled: { key: string; fields: Measured }[] } {
+  const known = new Map(photos.map((photo) => [photo.filename, photo]));
+  const added = imported.filter((file) => !known.has(file.filename));
+  const filled = imported.flatMap((file) => {
+    const photo = known.get(file.filename);
+    if (!photo?._key) return [];
+    const missing = MEASURED.filter((name) => photo[name] == null && file[name] != null);
+    if (!missing.length) return [];
+    const fields = Object.fromEntries(missing.map((name) => [name, file[name]])) as Measured;
+    return [{ key: photo._key, fields }];
+  });
+  return { added, filled };
+}
+
+/** Which neighbour to insert next to when moving a photo. */
 export interface MoveTarget {
   anchorKey: string;
   position: 'before' | 'after';
 }
 
 /**
- * 算出把某張照片往上(-1)或往下(+1)搬一格時,應該錨定的鄰居。
- * 搬移的做法是「先把自己 unset,再相對鄰居 insert」,所以需要鄰居的 _key。
- * 已在邊界、找不到該筆、或鄰居沒有 _key 可錨定時回傳 null(代表不要動)。
+ * Finds the neighbour for moving a photo one place up (-1) or down (+1).
+ * Returns null when there is nowhere to go or nothing to anchor to.
  */
 export function moveTarget(photos: PhotoLike[], key: string, direction: -1 | 1): MoveTarget | null {
   const index = photos.findIndex((photo) => photo._key === key);
   if (index === -1) return null;
-
-  const neighbourIndex = index + direction;
-  if (neighbourIndex < 0 || neighbourIndex >= photos.length) return null;
-
-  const anchorKey = photos[neighbourIndex]._key;
+  const anchorKey = photos[index + direction]?._key;
   if (!anchorKey) return null;
-
   return { anchorKey, position: direction === -1 ? 'before' : 'after' };
 }
 
-/**
- * 把輸入框的原始字串整理成要寫回 title 的值。
- * 回傳 undefined 代表整個欄位該被清掉,而不是存一個空字串。
- */
+/** What to store for typed text. Undefined clears the field instead of saving an empty string. */
 export function captionValue(raw: string): string | undefined {
   return raw.trim() || undefined;
 }

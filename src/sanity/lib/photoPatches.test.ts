@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { moveTarget, captionValue } from './photoPatches';
+import { captionValue, mergeImport, moveTarget } from './photoPatches';
 
 const photos = [
   { _key: 'a', filename: 'tottori/1.JPG' },
@@ -34,6 +34,36 @@ describe('moveTarget', () => {
 
   it('returns null for an empty array', () => {
     expect(moveTarget([], 'a', 1)).toBeNull();
+  });
+});
+
+describe('mergeImport', () => {
+  const file = { filename: 'tottori/1.JPG', camera: 'FUJIFILM X-T50', width: 7728, height: 5152 };
+
+  it('adds only files that are not in the album yet', () => {
+    const fresh = { filename: 'tottori/4.JPG', title: 'New' };
+    expect(mergeImport(photos, [fresh])).toEqual({ added: [fresh], filled: [] });
+  });
+
+  it('fills in what an older import left out', () => {
+    expect(mergeImport(photos, [file])).toEqual({
+      added: [],
+      filled: [{ key: 'a', fields: { camera: 'FUJIFILM X-T50', width: 7728, height: 5152 } }],
+    });
+  });
+
+  it('never overwrites what is already there, and leaves titles alone', () => {
+    const edited = [
+      { _key: 'a', filename: 'tottori/1.JPG', camera: 'My camera', width: 1, height: 1 },
+    ];
+    expect(mergeImport(edited, [{ ...file, title: 'From the file' }])).toEqual({
+      added: [],
+      filled: [],
+    });
+  });
+
+  it('adds everything to an empty album', () => {
+    expect(mergeImport([], [file]).added).toEqual([file]);
   });
 });
 

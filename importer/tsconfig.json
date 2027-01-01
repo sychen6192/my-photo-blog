@@ -5,5 +5,6 @@
     "lib": ["ES2022"],
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "../src/sanity/lib/exif.ts"]
+  "include": ["src/**/*.ts"],
+  "exclude": ["src/**/*.test.ts"]
 }

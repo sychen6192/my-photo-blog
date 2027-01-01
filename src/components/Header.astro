@@ -1,0 +1,103 @@
+---
+import { getSite } from '../lib/site.ts';
+
+const { name, t } = await getSite();
+const here = Astro.url.pathname.replace(/\/?$/, '/');
+const links = [
+  { href: '/', label: t.albums },
+  { href: '/about/', label: t.about },
+];
+---
+
+<header>
+  <a class="name" href="/">
+    {name}
+  </a>
+  <nav>
+    {links.map(({ href, label }) => (
+      <a href={href} aria-current={here === href ? 'page' : undefined}>
+        {label}
+      </a>
+    ))}
+  </nav>
+  <button type="button" data-light={t.lightWall} data-dark={t.darkWall} hidden></button>
+</header>
+
+<style>
+  header {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.875rem, 2vw, 1.75rem);
+    padding: 1.125rem var(--edge);
+    font-size: var(--small);
+  }
+  .name {
+    margin-right: auto;
+    font-size: 1.0625rem;
+    font-weight: 500;
+  }
+  nav {
+    display: flex;
+    gap: inherit;
+  }
+  a {
+    padding-block: 0.5rem;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  a:hover,
+  nav a[aria-current] {
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+  }
+
+  /* A paint chip in the colour of the other wall. */
+  button {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.75rem -0.75rem -0.75rem calc(-0.25rem - 0.25vw);
+    padding: 0.875rem;
+  }
+  button[hidden] {
+    display: block;
+    visibility: hidden;
+  }
+  button::before {
+    content: '';
+    display: block;
+    width: 1rem;
+    height: 1rem;
+    background: #f4f4f3;
+    box-shadow: 0 0 0 1px var(--quiet);
+  }
+  :root[data-wall='light'] button::before {
+    background: #222;
+  }
+</style>
+
+<script>
+  const root = document.documentElement;
+  const button = document.querySelector<HTMLButtonElement>('header button[data-light]');
+  const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+
+  if (button) {
+    const describe = () => {
+      const label = root.dataset.wall === 'light' ? button.dataset.dark : button.dataset.light;
+      button.title = label ?? '';
+      button.setAttribute('aria-label', label ?? '');
+      if (themeColor) themeColor.content = getComputedStyle(root).getPropertyValue('--wall').trim();
+    };
+    button.addEventListener('click', () => {
+      const wall = root.dataset.wall === 'light' ? 'dark' : 'light';
+      root.dataset.wall = wall;
+      try {
+        localStorage.setItem('wall', wall);
+      } catch {
+        // Private browsing: the choice lasts for this page only.
+      }
+      describe();
+    });
+    describe();
+    button.hidden = false;
+  }
+</script>

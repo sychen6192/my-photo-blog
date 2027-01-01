@@ -1,0 +1,41 @@
+---
+import { getSite } from '../lib/site.ts';
+
+const { links, owner, t } = await getSite();
+const year = new Date().getFullYear();
+---
+
+<footer>
+  <p>
+    © {year} {owner}
+  </p>
+  <ul>
+    {links.map(({ url, label }) => (
+      <li>
+        <a href={url} rel="me">
+          {label}
+        </a>
+      </li>
+    ))}
+    <li>
+      <a href="/rss.xml">{t.feed}</a>
+    </li>
+  </ul>
+</footer>
+
+<style>
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 2rem;
+    padding: 1.5rem var(--edge) max(1.5rem, env(safe-area-inset-bottom));
+    color: var(--quiet);
+    font-size: var(--small);
+  }
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.5rem;
+  }
+</style>

@@ -1,0 +1,106 @@
+---
+import '@fontsource/zen-kaku-gothic-new/latin-400.css';
+import '@fontsource/zen-kaku-gothic-new/latin-500.css';
+import '../styles/global.css';
+import gallery from '#gallery';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import { displayFont } from '../lib/display-font.ts';
+import { openGraphLocale } from '../lib/i18n.ts';
+import { getSite } from '../lib/site.ts';
+import { shorten } from '../lib/text.ts';
+
+interface Props {
+  /** Page title without the gallery's name. Leave out on the home page. */
+  title?: string;
+  description?: string;
+  preview?: { src: string; width: number; height: number };
+  /** Text that this page sets in the title typeface. */
+  display?: string;
+  /** schema.org data. */
+  jsonLd?: object;
+  /** Keeps the page out of search results. */
+  hidden?: boolean;
+}
+
+const { title, description, preview, display = '', jsonLd, hidden = false } = Astro.props;
+const site = await getSite();
+const fullTitle = title ? `${title} | ${site.name}` : site.name;
+const summary = shorten(description || site.description);
+const canonical = new URL(Astro.url.pathname, gallery.url).href;
+const fontCss = await displayFont(display);
+const wallColor = { dark: '#222222', light: '#f4f4f3' }[site.wall];
+---
+
+<!doctype html>
+<html lang={site.locale} data-wall={site.wall}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={summary} />
+    {hidden ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta name="theme-color" content={wallColor} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:locale" content={openGraphLocale(site.locale)} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title ?? site.name} />
+    <meta property="og:description" content={summary} />
+    {preview && (
+      <>
+        <meta property="og:image" content={preview.src} />
+        <meta property="og:image:width" content={String(preview.width)} />
+        <meta property="og:image:height" content={String(preview.height)} />
+      </>
+    )}
+    <meta name="twitter:card" content={preview ? 'summary_large_image' : 'summary'} />
+    <script is:inline>
+      // Runs before the first paint, so a visitor's own choice never flashes.
+      try {
+        const wall = localStorage.getItem('wall');
+        if (wall === 'dark' || wall === 'light') document.documentElement.dataset.wall = wall;
+      } catch {}
+    </script>
+    {fontCss && <style is:inline set:html={fontCss} />}
+    {jsonLd && (
+      <script
+        is:inline
+        type="application/ld+json"
+        set:html={JSON.stringify(jsonLd).replaceAll('<', '\\u003c')}
+      />
+    )}
+    <slot name="head" />
+  </head>
+  <body>
+    <a class="skip" href="#content">
+      {site.t.skip}
+    </a>
+    <Header />
+    <main id="content" tabindex="-1">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>
+
+<style>
+  .skip {
+    position: absolute;
+    inset: 0.5rem auto auto 0.5rem;
+    z-index: 10;
+    padding: 0.5rem 1rem;
+    background: var(--ink);
+    color: var(--wall);
+    transform: translateY(-200%);
+  }
+  .skip:focus {
+    transform: none;
+  }
+  main:focus {
+    outline: none;
+  }
+</style>

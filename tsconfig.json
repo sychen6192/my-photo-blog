@@ -4,13 +4,6 @@
     "jsx": "react-jsx",
     "jsxImportSource": "react"
   },
-  "include": [
-    ".astro/types.d.ts",
-    "**/*",
-    "./worker-configuration.d.ts"
-  ],
-  "exclude": [
-    "dist",
-    "importer"
-  ]
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist", "importer"]
 }

@@ -1,0 +1,80 @@
+---
+/**
+ * One slice of every photo in an album, side by side in album order.
+ * On an album's page it shows which photos are on screen; on a photo's page it
+ * shows where that photo sits in the album. Everything it links to can also be
+ * reached without it, so assistive technology skips it.
+ */
+import type { Album } from '../lib/albums.ts';
+
+interface Props {
+  album: Album;
+  /** Where a click on a slice leads: nowhere, to the photo on this page, or to the photo's own page. */
+  links?: 'frames' | 'pages';
+  /** Lights up one photo and dims the rest. */
+  current?: number;
+}
+
+const { album, links, current } = Astro.props;
+const count = album.photos.length;
+const range = current === undefined ? [0, 1] : [current / count, (current + 1) / count];
+---
+
+{count > 0 && (
+  <div
+    class="strip"
+    data-strip
+    aria-hidden="true"
+    style={`--from:${+range[0].toFixed(5)};--to:${+range[1].toFixed(5)}`}
+  >
+    <img src={album.strip} alt="" width="1920" height="107" decoding="async" />
+    {links &&
+      album.photos.map((photo) => (
+        <a
+          href={links === 'pages' ? photo.href : `#${photo.id}`}
+          title={photo.title}
+          tabindex="-1"
+        />
+      ))}
+  </div>
+)}
+
+<style>
+  .strip {
+    position: relative;
+    display: flex;
+    height: var(--strip);
+    overflow: hidden;
+  }
+  img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  a {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+  }
+
+  /* Everything outside the lit range fades into the wall. */
+  .strip::before,
+  .strip::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    background: var(--wall);
+    opacity: 0.74;
+  }
+  .strip::before {
+    left: 0;
+    width: calc(var(--from) * 100%);
+  }
+  .strip::after {
+    right: 0;
+    left: calc(var(--to) * 100%);
+  }
+</style>

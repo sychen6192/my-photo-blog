@@ -1,0 +1,235 @@
+---
+import type { GetStaticPaths } from 'astro';
+import gallery from '#gallery';
+import Strip from '../../../components/Strip.astro';
+import Base from '../../../layouts/Base.astro';
+import { getAlbums, type Album } from '../../../lib/albums.ts';
+import { formatDate } from '../../../lib/i18n.ts';
+import { getSite } from '../../../lib/site.ts';
+import { photoData } from '../../../lib/structured-data.ts';
+
+export const getStaticPaths = (async () => {
+  const albums = await getAlbums();
+  return albums.flatMap((album) =>
+    album.photos.map((photo, index) => ({
+      params: { slug: album.slug, photo: photo.id },
+      props: { album, index },
+    })),
+  );
+}) satisfies GetStaticPaths;
+
+interface Props {
+  album: Album;
+  index: number;
+}
+
+const { album, index } = Astro.props;
+const site = await getSite();
+const { locale, t } = site;
+const photo = album.photos[index];
+const previous = album.photos[index - 1];
+const next = album.photos[index + 1];
+const ratio = photo.width / photo.height;
+const place = `${index + 1} / ${album.photos.length}`;
+const heading = photo.title ?? t.photoAlt(album.title, index + 1);
+
+const details = [
+  [t.exposure, photo.exif],
+  [t.camera, photo.camera],
+  [t.lens, photo.lens],
+  [t.taken, photo.takenAt && formatDate(photo.takenAt, locale, 'day')],
+  [t.place, album.location],
+].filter((entry): entry is [string, string] => Boolean(entry[1]));
+
+const request = site.request
+  ?.replaceAll('{title}', encodeURIComponent(heading))
+  .replaceAll('{url}', encodeURIComponent(new URL(photo.href, gallery.url).href));
+---
+
+<Base
+  title={photo.title ? `${photo.title}, ${album.title}` : heading}
+  description={[photo.alt, album.title, photo.exif]
+    .filter((part, i, all) => part && all.indexOf(part) === i)
+    .join(', ')}
+  preview={photo.preview}
+  display={heading}
+  jsonLd={photoData(site, photo, album)}
+>
+  <Fragment slot="head">
+    {previous && <link rel="prev" href={previous.href} />}
+    {next && <link rel="next" href={next.href} />}
+  </Fragment>
+
+  <div class="bar">
+    <Strip album={album} links="pages" current={index} />
+  </div>
+
+  <article data-photo style={`--ratio:${ratio.toFixed(4)}`}>
+    <img
+      src={photo.src}
+      srcset={photo.srcset}
+      sizes={`(min-width: 760px) min(100vw - 15rem, (100vh - 10rem) * ${ratio.toFixed(3)}), 100vw`}
+      width={photo.large.width}
+      height={photo.large.height}
+      alt={photo.alt}
+      fetchpriority="high"
+      style={`background:${photo.color}`}
+    />
+
+    <div class="label">
+      <h1>{heading}</h1>
+      <dl>
+        {details.map(([name, value]) => (
+          <div>
+            <dt>{name}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <ul class="actions">
+        <li>
+          <a href={`${album.href}#${photo.id}`}>{t.wholeAlbum(album.title)}</a>
+        </li>
+        {request && (
+          <li>
+            <a href={request}>{t.requestUse}</a>
+          </li>
+        )}
+        <li>
+          <button type="button" data-copy={t.linkCopied} hidden>
+            {t.copyLink}
+          </button>
+        </li>
+      </ul>
+    </div>
+
+    <nav aria-label={album.title}>
+      {previous ? (
+        <a href={previous.href} rel="prev" data-step="-1">
+          {t.previous}
+        </a>
+      ) : (
+        <span></span>
+      )}
+      <span>{place}</span>
+      {next ? (
+        <a href={next.href} rel="next" data-step="1">
+          {t.next}
+        </a>
+      ) : (
+        <span></span>
+      )}
+    </nav>
+  </article>
+</Base>
+
+<script>
+  import '../../../scripts/photo.ts';
+</script>
+
+<style>
+  .bar {
+    --strip: 1.375rem;
+  }
+  article {
+    display: grid;
+  }
+  img {
+    width: 100%;
+  }
+  .label {
+    display: grid;
+    gap: 1.25rem;
+    padding: 1.25rem var(--edge) 2rem;
+    font-size: var(--small);
+  }
+  h1 {
+    font-family: var(--display);
+    font-size: 1.5rem;
+    line-height: 1.5;
+  }
+  dl {
+    display: grid;
+    gap: 0.25rem;
+  }
+  dl div {
+    display: flex;
+    gap: 1em;
+  }
+  dt {
+    min-width: 6em;
+    color: var(--quiet);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+  }
+  .actions :is(a, button) {
+    display: inline-block;
+    padding: 0.375rem 0;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.3em;
+  }
+  .actions :is(a, button):hover {
+    text-decoration-color: currentColor;
+  }
+  .actions [hidden] {
+    display: none;
+  }
+  nav {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    order: 1;
+    margin-inline: var(--edge);
+    border-top: 1px solid var(--line);
+    font-size: var(--small);
+  }
+  nav > :last-child {
+    text-align: right;
+  }
+  nav span {
+    color: var(--quiet);
+  }
+  nav a {
+    padding-block: 0.875rem;
+  }
+
+  @media (min-width: 760px) {
+    .bar {
+      --strip: 1.875rem;
+      padding-inline: var(--edge);
+    }
+    article {
+      /* Leaves room for the links below the photo. */
+      --fit: max(18rem, calc(100vh - 12.75rem));
+      --fit: max(18rem, calc(100svh - 12.75rem));
+      grid-template-columns: minmax(0, calc(var(--fit) * var(--ratio))) minmax(13rem, 1fr);
+      column-gap: 2.25rem;
+      margin-inline: var(--edge);
+      padding-block: 1.75rem 4rem;
+    }
+    .label {
+      align-self: end;
+      padding: 0;
+    }
+    dl div {
+      display: block;
+    }
+    dl {
+      gap: 0.75rem;
+    }
+    .actions {
+      display: grid;
+      gap: 0;
+    }
+    nav {
+      margin: 0.5rem 0 0;
+      border: 0;
+    }
+  }
+</style>

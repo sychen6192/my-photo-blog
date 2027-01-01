@@ -1,0 +1,213 @@
+---
+/** An album on the home page: its cover, its strip and its title. */
+import type { Album } from '../lib/albums.ts';
+import { formatDate } from '../lib/i18n.ts';
+import { getSite } from '../lib/site.ts';
+import { readsVertically, shorten, titleTransition } from '../lib/text.ts';
+import Strip from './Strip.astro';
+
+interface Props {
+  album: Album;
+  /** Shown large, as the first thing on the page. */
+  lead?: boolean;
+  heading?: 'h2' | 'h3';
+}
+
+const { album, lead = false, heading: Heading = 'h2' } = Astro.props;
+const { cover } = album;
+const { locale, t } = await getSite();
+const vertical = readsVertically(album.title);
+const ratio = cover ? cover.width / cover.height : 1.5;
+const facts = [
+  album.location,
+  album.date && formatDate(album.date, locale, 'month'),
+  t.photos(album.photos.length),
+].filter(Boolean);
+const sizes = lead
+  ? `(min-width: 760px) min(100vw - 15rem, (100vh - 10rem) * ${ratio.toFixed(3)}), 100vw`
+  : '(min-width: 760px) calc(50vw - 12rem), 100vw';
+---
+
+<article
+  class:list={['album', vertical ? 'vertical' : 'horizontal', { lead }]}
+  style={`--ratio:${ratio.toFixed(4)};--chars:${[...album.title].length}`}
+>
+  <a href={album.href}>
+    <div class="title">
+      <Heading
+        class:list={['name', { 'vertical-text': vertical }]}
+        style={titleTransition(album.slug)}
+      >
+        {album.title}
+      </Heading>
+      {album.summary && (
+        <p class:list={['intro', { 'vertical-text': vertical }]}>{shorten(album.summary, 90)}</p>
+      )}
+      <ul class="facts">
+        {facts.map((fact) => (
+          <li>{fact}</li>
+        ))}
+      </ul>
+    </div>
+    <div class="work">
+      {cover ? (
+        <img
+          src={cover.src}
+          srcset={cover.srcset}
+          sizes={sizes}
+          width={cover.large.width}
+          height={cover.large.height}
+          alt={cover.alt}
+          loading={lead ? 'eager' : 'lazy'}
+          fetchpriority={lead ? 'high' : undefined}
+          decoding="async"
+          style={`background:${cover.color}`}
+        />
+      ) : (
+        <div class="empty">{t.noPhotos}</div>
+      )}
+      <Strip album={album} />
+    </div>
+  </a>
+</article>
+
+<style>
+  .album {
+    container-type: inline-size;
+  }
+  a {
+    display: grid;
+    gap: 0.875rem;
+    color: inherit;
+    text-decoration: none;
+  }
+  img {
+    width: 100%;
+  }
+  .empty {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 3 / 2;
+    border: 1px solid var(--line);
+    color: var(--quiet);
+  }
+  .name {
+    font-family: var(--display);
+    line-height: 1.06;
+  }
+  a:hover .name {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+  }
+  .intro,
+  .facts {
+    color: var(--quiet);
+    font-size: var(--small);
+  }
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25em;
+  }
+
+  /* Phones: the photo fills the width and the title hangs below it. */
+  .work {
+    order: -1;
+    /* An upright cover is as tall as its neighbours, not half a page taller. */
+    width: min(100%, 100cqw / 1.5 * var(--ratio));
+    --strip: 1.375rem;
+  }
+  .title {
+    padding-inline: var(--edge);
+  }
+  .horizontal .name {
+    font-size: clamp(2rem, 9cqw, 2.75rem);
+  }
+  .horizontal .intro {
+    margin-top: 0.5rem;
+  }
+  .vertical .title {
+    display: flex;
+    flex-direction: row-reverse;
+    gap: 1rem;
+  }
+  .vertical .name {
+    font-size: min(2.875rem, 19rem / var(--chars));
+  }
+  .vertical .intro {
+    max-height: 12.5rem;
+    line-height: 1.95;
+  }
+  .vertical .facts {
+    flex-direction: column;
+    margin-right: auto;
+  }
+
+  @media (min-width: 760px) {
+    /* Photo on the left, title hanging from the top right, facts on the strip's line. */
+    .vertical a {
+      --column: 8.5rem;
+      --tall: calc((100cqw - var(--column) - 1.5rem) / var(--ratio));
+      grid-template-columns: minmax(0, 1fr) var(--column);
+      gap: 1.5rem;
+    }
+    .vertical .title {
+      position: relative;
+      gap: 0.875rem;
+      padding: 0;
+    }
+    .vertical .name {
+      font-size: min(2.875rem, var(--tall) / var(--chars) / 1.06);
+    }
+    .vertical .intro {
+      max-height: var(--tall);
+      margin-top: 0.125rem;
+    }
+    .vertical .facts {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      align-items: flex-end;
+      line-height: 1.375rem;
+    }
+    .vertical.lead a {
+      --column: max(13rem, 100cqw - var(--fit) * var(--ratio) - 2.25rem);
+      gap: 2.25rem;
+    }
+    .vertical.lead .name {
+      font-size: min(6rem, var(--tall) / var(--chars) / 1.06);
+    }
+    .vertical.lead .title {
+      gap: 1.25rem;
+    }
+
+    .horizontal .title {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: baseline;
+      gap: 0.25rem 2rem;
+      padding: 0;
+    }
+    .horizontal .intro {
+      grid-column: 1 / -1;
+      max-width: 44em;
+      margin: 0;
+    }
+    .horizontal .facts {
+      grid-area: 1 / 2;
+      justify-content: flex-end;
+    }
+    .horizontal.lead a {
+      width: min(100%, var(--fit) * var(--ratio));
+    }
+    .horizontal.lead .name {
+      margin-bottom: 0.5rem;
+      font-size: clamp(2.75rem, 6cqw, 5rem);
+    }
+    .lead .work {
+      width: auto;
+      --strip: 2.125rem;
+    }
+  }
+</style>

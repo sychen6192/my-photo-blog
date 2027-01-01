@@ -1,0 +1,113 @@
+---
+import gallery from '#gallery';
+import Base from '../layouts/Base.astro';
+import { getAlbums } from '../lib/albums.ts';
+import { getSite } from '../lib/site.ts';
+import { plainText } from '../lib/text.ts';
+
+const site = await getSite();
+const { about, t } = site;
+const headings = [...about.matchAll(/<h[1-6][^>]*>(.*?)<\/h[1-6]>/gs)].map((match) =>
+  plainText(match[1]),
+);
+
+/** Cameras and lenses, most used first, read from the photos. */
+function tally(values: (string | undefined)[]): string[] {
+  const counts = new Map<string, number>();
+  for (const value of values) if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([value]) => value);
+}
+const photos = (await getAlbums()).flatMap((album) => album.photos);
+const equipment = [
+  [t.camera, tally(photos.map((photo) => photo.camera))],
+  [t.lens, tally(photos.map((photo) => photo.lens))],
+].filter((entry): entry is [string, string[]] => entry[1].length > 0);
+---
+
+<Base
+  title={t.about}
+  description={plainText(about)}
+  display={[t.about, t.equipment, t.licence, t.source, ...headings].join('')}
+>
+  <div class="page">
+    <h1>{t.about}</h1>
+    {about && <div class="prose" set:html={about} />}
+
+    {equipment.length > 0 && (
+      <section>
+        <h2>{t.equipment}</h2>
+        <dl>
+          {equipment.map(([name, values]) => (
+            <div>
+              <dt>{name}</dt>
+              {values.map((value) => (
+                <dd>{value}</dd>
+              ))}
+            </div>
+          ))}
+        </dl>
+      </section>
+    )}
+
+    <section id="licence">
+      <h2>{t.licence}</h2>
+      <p>{site.notice ?? t.notice(site.owner)}</p>
+      {site.links.length > 0 && (
+        <ul>
+          {site.links.map(({ url, label }) => (
+            <li>
+              <a href={url} rel="me">
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+
+    {gallery.repository && (
+      <section>
+        <h2>{t.source}</h2>
+        <p>{t.sourceText}</p>
+        <p>
+          <a href={gallery.repository}>{gallery.repository.replace(/^https:\/\//, '')}</a>
+        </p>
+      </section>
+    )}
+  </div>
+</Base>
+
+<style>
+  .page {
+    display: grid;
+    gap: 3rem;
+    max-width: 44rem;
+    padding: clamp(2rem, 8vh, 5rem) var(--edge) 6rem;
+  }
+  h1,
+  h2 {
+    font-family: var(--display);
+  }
+  h1 {
+    font-size: clamp(2rem, 6vw, 3.25rem);
+    line-height: 1.25;
+  }
+  h2 {
+    margin-bottom: 0.5rem;
+    font-size: 1.375rem;
+    line-height: 1.5;
+  }
+  section {
+    display: grid;
+    gap: 0.25rem;
+    scroll-margin-top: 2rem;
+  }
+  dl {
+    display: grid;
+    gap: 1rem;
+  }
+  dt {
+    color: var(--quiet);
+    font-size: var(--small);
+  }
+</style>

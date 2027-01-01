@@ -1,2 +1,200 @@
-@import "tailwindcss";
-@plugin "@tailwindcss/typography";
+/*
+ * One rule runs through this design: nothing touches the photographs. No filters,
+ * overlays, rounded corners or shadows, and no colour in the interface except the
+ * strips, which are cut from the photographs themselves.
+ */
+
+:root {
+  /* Walls. Neutral greys, so they do not tint how a photo is seen. */
+  --wall: #222222;
+  --ink: #ecebe9;
+  --quiet: #a9a8a5;
+  --line: #41413f;
+  color-scheme: dark;
+
+  /* Space */
+  --edge: clamp(1rem, 3.3vw, 3rem);
+  /* Tallest a photo gets on a wide screen, so that it always shows whole. */
+  --fit: max(18rem, calc(100vh - 10.5rem));
+  --fit: max(18rem, calc(100svh - 10.5rem));
+  --strip: 2.125rem;
+
+  /* Type */
+  --display:
+    'Gallery Display', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', 'Noto Serif',
+    Georgia, serif;
+  --sans: 'Zen Kaku Gothic New', 'Helvetica Neue', Arial, sans-serif;
+  --small: 0.875rem;
+}
+
+:root[data-wall='light'] {
+  --wall: #f4f4f3;
+  --ink: #1c1c1b;
+  --quiet: #5c5c59;
+  --line: #cfcfcc;
+  color-scheme: light;
+}
+
+/* Name the fonts per language: the system's own order follows the phone's
+   language, which shows Japanese titles with Chinese character shapes. */
+:root:lang(ja) {
+  --sans:
+    'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans CJK JP', 'Noto Sans JP',
+    sans-serif;
+}
+:root:lang(zh) {
+  --display: 'Gallery Display', 'Songti TC', 'Noto Serif CJK TC', 'Noto Serif TC', PMingLiU, serif;
+  --sans:
+    'Zen Kaku Gothic New', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', 'Noto Sans TC',
+    sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-gutter: stable;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: 0;
+  background: var(--wall);
+  color: var(--ink);
+  font: 400 1rem/1.75 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+main {
+  flex: 1;
+}
+
+h1,
+h2,
+h3,
+p,
+figure,
+dl,
+dd,
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 400;
+  text-wrap: balance;
+}
+
+/* Titles and captions: tighter kana and brackets, and line breaks between
+   phrases instead of inside words where the browser can tell them apart. */
+:is(h1, h2, h3, figcaption) {
+  font-feature-settings: 'palt';
+  overflow-wrap: anywhere;
+}
+:lang(ja) :is(h1, h2, h3, figcaption) {
+  word-break: auto-phrase;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--line);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.3em;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* A title set from top to bottom, as on the cover of a Japanese photo book. */
+.vertical-text {
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  text-wrap: initial;
+}
+
+/* Running text, on the About page and in long introductions. */
+.prose {
+  max-width: 38em;
+}
+.prose > * + * {
+  margin-top: 1em;
+}
+.prose :is(h2, h3) {
+  margin-top: 2em;
+  font-family: var(--display);
+  font-size: 1.375rem;
+  line-height: 1.5;
+}
+.prose :is(ul, ol) {
+  padding-left: 1.25em;
+  list-style: revert;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-group(root) {
+    animation-duration: 0.18s;
+  }
+}
+
+@media print {
+  :root {
+    --wall: #fff;
+    --ink: #000;
+    --quiet: #444;
+  }
+}

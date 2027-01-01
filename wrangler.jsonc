@@ -1,12 +1,12 @@
 {
-	"name": "my-photo-blog",
-	"compatibility_date": "2026-06-03",
-	"compatibility_flags": ["global_fetch_strictly_public"],
-	"assets": {
-		"directory": "./dist",
-		"not_found_handling": "404-page"
-	},
-	"observability": {
-		"enabled": true
-	}
+  "name": "my-photo-blog",
+  "compatibility_date": "2026-06-03",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+  },
+  "observability": {
+    "enabled": true,
+  },
 }

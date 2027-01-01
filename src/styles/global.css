@@ -109,7 +109,7 @@ h3 {
   font-feature-settings: 'palt';
   overflow-wrap: anywhere;
 }
-:lang(ja) :is(h1, h2, h3, figcaption) {
+:lang(ja) :is(h1, h2, h3, figcaption, .intro) {
   word-break: auto-phrase;
 }
 

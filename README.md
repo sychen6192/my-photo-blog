@@ -97,8 +97,8 @@ Everything visitors read comes from Sanity. The repository holds only the connec
 
 1. **Sanity.** Create a project at [sanity.io/manage](https://www.sanity.io/manage) with a public dataset. Under _API_, add your site's address and `http://localhost:4321` as CORS origins with credentials allowed.
 2. **R2.** Create a bucket, connect a custom domain to it, and [turn on image transformations](https://developers.cloudflare.com/images/optimization/transformations/overview/) for that domain. Upload each album into its own folder.
-3. **Importer.** Put your bucket's name in `importer/wrangler.jsonc` and run `npm run deploy:importer`. It prints the Worker's address.
-4. **Connections.** Put the project ID, the bucket's domain and the importer's address in `gallery.config.ts`.
+3. **Connections.** Put the project ID and the bucket's domain in `gallery.config.ts`.
+4. **Importer.** Put your bucket's name in `importer/wrangler.jsonc` and run `npm run deploy:importer`. Add the address it prints to `gallery.config.ts`. It lists the bucket only for people who can edit your Sanity project.
 5. **Site.** In the Cloudflare dashboard, create a Worker from your repository. Build command `npm run build`, deploy command `npx wrangler deploy`.
 6. **Rebuild on publish.** In the Worker's settings, create a [Deploy Hook](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/) for `main`. In Sanity, add a webhook that sends a `POST` to it when a document is created, updated or deleted, with the filter `_type in ["album", "siteSettings"]`.
 
@@ -107,7 +107,7 @@ Then open `/admin` on your site:
 - **Site settings** holds the name, description, About page, links, licence terms, language and wall.
 - **Albums** hold everything else. Enter a folder such as `izu/` and press _Import folder_ to add its photos with their camera data. Importing again adds only new files.
 
-Visitors see resized copies, but anyone who knows a file's name can open the original in the bucket. Upload files at a size you are happy to share, or [control access to the originals](https://developers.cloudflare.com/images/optimization/transformations/control-origin-access/).
+Visitors see resized copies, but the originals in the bucket open for anyone who knows a file's name, and the numbers cameras give their files are easy to guess. Upload files at a size you are happy to share, or [control access to the originals](https://developers.cloudflare.com/images/optimization/transformations/control-origin-access/).
 
 Cloudflare's free plan includes [5,000 image transformations a month](https://developers.cloudflare.com/images/pricing/). A photo uses up to five, one per size.
 

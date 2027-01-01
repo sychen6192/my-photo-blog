@@ -97,8 +97,8 @@ flowchart LR
 
 1. **Sanity。** 在 [sanity.io/manage](https://www.sanity.io/manage) 建立專案，dataset 設成公開。到 _API_ 頁把你的網址和 `http://localhost:4321` 加進 CORS origins，並允許 credentials。
 2. **R2。** 建立 bucket、接上自訂網域，再替那個網域[打開圖片轉換](https://developers.cloudflare.com/images/optimization/transformations/overview/)。每本相簿的照片放在各自的資料夾。
-3. **匯入 Worker。** 在 `importer/wrangler.jsonc` 填 bucket 名稱，執行 `npm run deploy:importer`，它會印出網址。
-4. **連線資訊。** 把專案 ID、bucket 的網域、匯入 Worker 的網址填進 `gallery.config.ts`。
+3. **連線資訊。** 把專案 ID 和 bucket 的網域填進 `gallery.config.ts`。
+4. **匯入 Worker。** 在 `importer/wrangler.jsonc` 填 bucket 名稱，執行 `npm run deploy:importer`，再把它印出的網址填進 `gallery.config.ts`。只有能編輯你 Sanity 專案的人，才查得到 bucket 裡有哪些檔案。
 5. **網站。** 在 Cloudflare 後台用你的 repo 建立 Worker，建置指令 `npm run build`，部署指令 `npx wrangler deploy`。
 6. **發布就重建。** 在 Worker 設定裡替 `main` 建立 [Deploy Hook](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/)。到 Sanity 新增 webhook，文件建立、更新、刪除時用 `POST` 呼叫它，filter 填 `_type in ["album", "siteSettings"]`。
 
@@ -107,7 +107,7 @@ flowchart LR
 - **網站設定**：名稱、介紹、關於頁、連結、授權說明、語言和牆面。
 - **相簿**：輸入資料夾，例如 `izu/`，按「匯入整個資料夾」，照片會連同相機資料一起加進來。重複匯入只會加入新檔案。
 
-訪客看到的是縮圖，但知道檔名的人可以直接打開 bucket 裡的原圖。上傳你願意公開的尺寸就好，或是[限制原圖的存取](https://developers.cloudflare.com/images/optimization/transformations/control-origin-access/)。
+訪客看到的是縮圖，但知道檔名的人可以直接打開 bucket 裡的原圖，而相機的檔名是流水號，很好猜。上傳你願意公開的尺寸就好，或是[限制原圖的存取](https://developers.cloudflare.com/images/optimization/transformations/control-origin-access/)。
 
 Cloudflare 免費方案[每月有 5,000 次圖片轉換](https://developers.cloudflare.com/images/pricing/)。一張照片最多用五次，一種尺寸算一次。
 

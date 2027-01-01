@@ -51,7 +51,7 @@ Field names are part of the live data. Add fields, do not rename or remove them.
 
 ### Importer
 
-`importer/` is a separate Worker bound to the R2 bucket. `GET /import?prefix=izu/` lists a folder with the camera data from the first 128 KB of each file. Only the Studio uses it. It shares `src/lib/exif.ts` with the local source.
+`importer/` is a separate Worker bound to the R2 bucket. `POST /import?prefix=izu/` lists a folder with the camera data from the first 128 KB of each file. Only editors get an answer: `src/sanity/lib/importFolder.ts` leaves a ticket in Sanity, and the Worker looks for it (`src/lib/ticket.ts`). Keep it that way, because folders can hold photos that are not published yet. The Worker takes the project ID from `gallery.config.ts` when it is deployed, and shares `src/lib/exif.ts` with the local source.
 
 ## Design rules
 

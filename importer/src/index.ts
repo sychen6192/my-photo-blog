@@ -3,17 +3,20 @@
  * Lists the photos in one folder of the R2 bucket with their camera data, so
  * the Studio can add a whole folder to an album at once.
  *
- *   GET /import?prefix=tottori/
+ *   POST /import?prefix=tottori/    the body is the secret of a ticket
  *
  * A browser cannot list a bucket, and reading camera data there would mean
  * downloading every original. This Worker reads only the start of each file.
+ *
+ * Folders can hold photos that are not published yet, so only editors of the
+ * gallery get an answer. See src/lib/ticket.ts.
  */
+import gallery from '#gallery';
 import { readExif, type ExifFields } from '../../src/lib/exif.ts';
+import { TICKET_LIFETIME, ticketId } from '../../src/lib/ticket.ts';
 
 export interface Env {
   BUCKET: R2Bucket;
-  /** Comma-separated origins that may call this Worker from a browser. Any, if not set. */
-  ALLOWED_ORIGINS?: string;
 }
 
 interface PhotoResult extends ExifFields {
@@ -24,22 +27,16 @@ interface PhotoResult extends ExifFields {
 const HEADER_BYTES = 128 * 1024;
 const JPEG = /\.jpe?g$/i;
 
-function corsHeaders(request: Request, env: Env): Record<string, string> {
-  const origin = request.headers.get('Origin') ?? '';
-  const allowed = (env.ALLOWED_ORIGINS ?? '')
-    .split(',')
-    .map((entry) => entry.trim())
-    .filter(Boolean);
-  return {
-    'Access-Control-Allow-Origin': !allowed.length
-      ? '*'
-      : allowed.includes(origin)
-        ? origin
-        : allowed[0],
-    'Access-Control-Allow-Methods': 'GET, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    Vary: 'Origin',
-  };
+async function isEditor(secret: string): Promise<boolean> {
+  const { source } = gallery;
+  if (!secret || source.type !== 'sanity') return false;
+  const id = await ticketId(secret);
+  const response = await fetch(
+    `https://${source.projectId}.api.sanity.io/v2026-06-01/data/doc/${source.dataset}/${id}`,
+  );
+  if (!response.ok) throw new Error(`Sanity answered with ${response.status}`);
+  const { documents } = (await response.json()) as { documents: { _createdAt: string }[] };
+  return documents.some(({ _createdAt }) => Date.now() - Date.parse(_createdAt) < TICKET_LIFETIME);
 }
 
 async function listPhotos(bucket: R2Bucket, prefix: string): Promise<PhotoResult[]> {
@@ -63,27 +60,26 @@ async function listPhotos(bucket: R2Bucket, prefix: string): Promise<PhotoResult
   return photos.sort((a, b) => a.filename.localeCompare(b.filename, 'en', { numeric: true }));
 }
 
+/** Any page may read the answers: what protects them is the ticket, not the origin. */
+const answer = (body: object, status = 200) =>
+  Response.json(body, { status, headers: { 'Access-Control-Allow-Origin': '*' } });
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    const headers = corsHeaders(request, env);
-    if (request.method === 'OPTIONS') return new Response(null, { headers });
-
     const url = new URL(request.url);
-    if (url.pathname !== '/import') {
-      return Response.json({ error: 'Not found' }, { status: 404, headers });
-    }
+    if (url.pathname !== '/import') return answer({ error: 'Not found' }, 404);
+
     const prefix = url.searchParams.get('prefix');
-    if (!prefix) {
-      return Response.json(
-        { error: 'Add ?prefix=folder/ to the address' },
-        { status: 400, headers },
-      );
-    }
+    if (!prefix) return answer({ error: 'Add ?prefix=folder/ to the address' }, 400);
+
     try {
-      return Response.json({ photos: await listPhotos(env.BUCKET, prefix) }, { headers });
+      if (!(await isEditor(await request.text()))) {
+        return answer({ error: 'Only the Studio of this gallery can list photos' }, 403);
+      }
+      return answer({ photos: await listPhotos(env.BUCKET, prefix) });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Could not list the bucket';
-      return Response.json({ error: message }, { status: 500, headers });
+      return answer({ error: message }, 500);
     }
   },
 };

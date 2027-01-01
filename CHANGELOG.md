@@ -11,4 +11,5 @@ The first open-source release.
 - Interface in English, Japanese and Traditional Chinese.
 - Licence data for search engines, an RSS feed and link previews.
 - Importing a folder twice no longer creates duplicates, and photos can be marked to show large.
+- The importer lists the bucket only for people who can edit the Sanity project. Before, anyone with its address could.
 - Astro 7 and Sanity 7.

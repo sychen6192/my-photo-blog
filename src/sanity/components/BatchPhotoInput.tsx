@@ -1,7 +1,8 @@
 /** The photo list of an album in the Studio: imports whole folders and edits titles in place. */
 import React, { useCallback, useState } from 'react';
-import { insert, set, setIfMissing, unset, type ArrayOfObjectsInputProps } from 'sanity';
+import { insert, set, setIfMissing, unset, useClient, type ArrayOfObjectsInputProps } from 'sanity';
 import gallery from '#gallery';
+import { importFolder } from '../lib/importFolder';
 import { mergeImport, moveTarget, type ImportedPhoto, type PhotoLike } from '../lib/photoPatches';
 import { t } from '../strings';
 import { PhotoRow } from './PhotoRow';
@@ -53,17 +54,6 @@ function storedImporter(): string {
   }
 }
 
-async function fetchFolder(importer: string, folder: string): Promise<ImportedPhoto[]> {
-  const url = `${importer.replace(/\/+$/, '')}/import?prefix=${encodeURIComponent(folder)}`;
-  const response = await fetch(url);
-  const body = (await response.json().catch(() => ({}))) as {
-    photos?: ImportedPhoto[];
-    error?: string;
-  };
-  if (!response.ok) throw new Error(body.error ?? `HTTP ${response.status}`);
-  return body.photos ?? [];
-}
-
 /** Leaves out the fields that have no place in the document. */
 function toItem({ filename, title, camera, lens, exif, takenAt, width, height }: ImportedPhoto) {
   const fields = { filename, title, camera, lens, exif, takenAt, width, height };
@@ -75,6 +65,7 @@ function toItem({ filename, title, camera, lens, exif, takenAt, width, height }:
 }
 
 export function BatchPhotoInput({ onChange, value }: ArrayOfObjectsInputProps) {
+  const client = useClient({ apiVersion: '2026-06-01' });
   const photos = (value ?? []) as PhotoLike[];
   const [importer, setImporter] = useState(storedImporter);
   const [folder, setFolder] = useState('');
@@ -99,7 +90,7 @@ export function BatchPhotoInput({ onChange, value }: ArrayOfObjectsInputProps) {
     setBusy(true);
     setMessage(t.importing);
     try {
-      const files = await fetchFolder(address, prefix);
+      const files = await importFolder(client, address, prefix);
       if (!files.length) return setMessage(t.nothingFound(prefix));
 
       const { added, filled } = mergeImport(photos, files);

@@ -1,0 +1,24 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what did you see instead?
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: Link or steps to see it
+      description: The demo is a good place to check. Run `npm run demo`.
+  - type: dropdown
+    attributes:
+      label: Where do your albums live?
+      options:
+        - Folders in the repository
+        - Sanity
+        - I only looked at a gallery
+  - type: input
+    attributes:
+      label: Browser and device

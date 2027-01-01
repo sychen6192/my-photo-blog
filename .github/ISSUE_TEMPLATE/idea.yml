@@ -1,0 +1,10 @@
+name: Idea
+description: Something the gallery could do
+labels: [enhancement]
+body:
+  - type: textarea
+    attributes:
+      label: What are you trying to do?
+      description: Describe the situation first. A solution can come later.
+    validations:
+      required: true

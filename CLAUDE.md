@@ -1,43 +1,62 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Guidance for Claude Code (claude.ai/code) in this repository.
 
 ## Commands
 
-- `npm run dev` — Astro dev server at `localhost:4321` (also serves the Sanity Studio at `/admin`)
-- `npm run build` — static build to `./dist/`
-- `npm run preview` — preview the production build locally
-- `npm run generate-types` — regenerate `worker-configuration.d.ts` from `wrangler.jsonc` (Cloudflare bindings)
-- `npm run astro check` — type-check `.astro` files (note: reports 2 pre-existing `Cannot find module 'sanity:client'` errors — that virtual module only resolves at build/dev time, not under `astro check`. The build is the real gate.)
-- `npm run test` — Vitest, runs the pure-logic unit tests under `src/**/*.test.ts`
-- Importer Worker (see below): `npx wrangler deploy --config importer/wrangler.jsonc`; type-check with `npx tsc -p importer/tsconfig.json`
+- `npm run dev`: the owner's gallery at `localhost:4321`, with Sanity Studio at `/admin`
+- `npm run demo`: the sample gallery, which needs no network or accounts
+- `npm run build` / `npm run demo:build`: static build into `dist/`
+- `npm run check`: type checks (on the demo, plus the importer). Expect 0 errors.
+- `npm test`: Vitest, `src/**/*.test.ts` and `importer/**/*.test.ts`
+- `npm run test:e2e`: Playwright and axe on the demo. Set `CHROMIUM_PATH` to use an installed Chromium.
+- `npm run format`: Prettier. CI fails on unformatted code.
+- `npm run deploy:importer`: deploys the importer Worker. Ask first; it is live.
 
-No linter is configured. Node >= 22.12.0 is required.
+Node 22.23 or newer. `GALLERY_CONFIG=<file>` builds with another config; `scripts/demo.mjs` uses it.
 
 ## Architecture
 
-A photography blog: an **Astro static site** (`output: 'static'`, fully SSG) with an **embedded Sanity Studio** as the CMS and **Cloudflare R2** as the image store. There is no runtime server — pages are generated at build time by querying Sanity, and deployed as static assets.
+A static Astro site (`output: 'static'`, no adapter), deployed to Cloudflare Workers as plain assets (`wrangler.jsonc`). There is no server at runtime.
+
+**Nothing an owner may want to change is hard-coded.** Texts and settings live in Sanity; `gallery.config.ts` holds the connections, and `site` in it is only a fallback until "Site settings" is published.
 
 ### Content flow
-1. Content is authored in the Sanity Studio mounted at `/admin` (config in `sanity.config.ts`, also registered as an Astro integration in `astro.config.mjs`). The Sanity project ID `8zsgrbmy` / dataset `production` is hardcoded in **both** files — keep them in sync.
-2. One schema type in `src/sanity/schemaTypes/` (labels are in Traditional Chinese):
-   - `album` (旅程相簿) — a travel album with `title`, `slug`, optional `coverImage` (an R2 filename; falls back to the first photo), Portable Text `description`, and a **`photos[]` array**. Each `photo` object holds `filename` (R2 key, e.g. `tottori/DSCF4825.JPG`), optional `title`, and auto-filled `camera`/`lens`/`exif` (read-only). There is **no** separate `post` document type and no per-photo slug — photos live inline on the album.
-3. Pages query Sanity at build time via `sanityClient` from the `sanity:client` virtual module:
-   - `src/pages/index.astro` lists all albums; photo count is `count(photos)` and the cover is `coalesce(coverImage, photos[0].filename)`.
-   - `src/pages/albums/[slug].astro` uses `getStaticPaths()` to pre-render one page per album, reading `album.photos[]` directly. Captions render only when a photo has a `title`.
 
-### Images — R2 + Cloudflare Image Resizing
-Images are **not** Sanity assets. A photo's `filename` (and an album's optional `coverImage`) stores the R2 object key including its album folder (e.g. `tottori/DSCF4825.JPG`); the file lives in the `my-photo-blog-assets` R2 bucket served at `https://assets.imshao.dev`. `src/lib/image.ts` `imgUrl(filename, width, quality)` builds a Cloudflare on-the-fly resize URL (`/cdn-cgi/image/width=…,quality=…,format=auto/…`). Pages use it to emit responsive `srcset`s. To change the CDN host, edit `R2_CDN` in `src/lib/image.ts`.
+1. `gallery.config.ts` picks a source: `sanity({...})` or `local()`. Import it as `#gallery`. It is loaded by the build, the pages and the Studio in the browser, so `src/lib/config.ts` must not import Node modules.
+2. `src/content.config.ts` defines two collections, `albums` and `site`. Their loaders are in `src/lib/sources/`:
+   - `sanity.ts` queries the public dataset over HTTP. Settings come from the document `siteSettings`, field by field on top of the config.
+   - `local.ts` reads `content/albums/<slug>/` (`album.md` and images) and `content/about.md`.
+3. `src/lib/inspect.ts` measures every photo (shape, average colour) and joins the strip. Results are cached in the content store until a photo changes. Hosted photos are measured on a 400px copy; sizes stored by the importer win.
+4. Pages call `getAlbums()` (`src/lib/albums.ts`) and `getSite()` (`src/lib/site.ts`). Never read `gallery.site` in a page.
 
-### Photo import — BatchPhotoInput + importer Worker
-Photos are not uploaded through the Studio; they're already in the R2 bucket, organized into one folder per album (e.g. `tottori/`, `izu/`). To populate an album's `photos[]`, `src/sanity/components/BatchPhotoInput.tsx` (a custom array `input` on `album.photos`) takes a **folder prefix** and calls the importer Worker, then appends a `photo` item per returned file.
+Publishing in Sanity calls a Cloudflare Deploy Hook on `main`, which rebuilds the site.
 
-The browser can't list an R2 bucket and the R2 custom domain sends no CORS headers, so listing + EXIF parsing happen server-side in **`importer/`** — a standalone Cloudflare Worker bound to the `my-photo-blog-assets` R2 bucket. `GET /import?prefix=tottori/` lists objects under the prefix, reads each file's first 128 KB via a ranged `BUCKET.get`, parses EXIF, and returns `{ photos: [{ filename, camera, lens, exif }] }` with CORS headers. The Worker reuses `parseExifBuffer`/`formatExif` from `src/sanity/lib/exif.ts` (Fujifilm APS-C 1.5× crop, aperture/shutter formatting — pure functions, unit-tested). It is a separate deployment from the site (`importer/wrangler.jsonc`); its URL is baked into `src/sanity/lib/config.ts` (`DEFAULT_IMPORTER_URL`, overridable per-browser via localStorage).
+### Pages
 
-EXIF/filename helpers live in `src/sanity/lib/exif.ts`; the Studio component is wired via `components: { input: BatchPhotoInput }` on the `photos` field in `album.ts`.
+- `/`: albums, newest first (`date`, or else when the album was created)
+- `/albums/<slug>/`: `composeRows` (`src/lib/rows.ts`) places the photos for wide screens and phones at build time; CSS variables on each `Frame` carry the result
+- `/albums/<slug>/<photo>/`: one page per photo, and the target of every shared link
+- `/albums/<slug>/strip.webp`, `/rss.xml`, `/robots.txt`: generated
 
-### Styling
-Tailwind CSS v4 via the `@tailwindcss/vite` plugin (no `tailwind.config.js` — config is CSS-first). `src/styles/global.css` is just `@import "tailwindcss"` plus the typography plugin, imported in `src/layouts/Layout.astro`. The site uses a dark `neutral-950` aesthetic.
+The viewer (`src/scripts/viewer.ts`, PhotoSwipe) opens on top of the album page and keeps the address in step with the photo.
 
-### Deployment
-Built static output in `dist/` is deployed to Cloudflare via `wrangler.jsonc` (`assets.directory: ./dist`). Despite `@astrojs/cloudflare` being a dependency, the Astro config uses plain `output: 'static'` (no adapter) — the site is served as static assets, not a Worker. The importer Worker in `importer/` is a **separate** deployment (`importer/wrangler.jsonc`, deployed independently) and is only used by the Studio at authoring time — it is not part of the public site.
+`src/lib/display-font.ts` cuts the title typeface down to the characters in a page's `display` prop and inlines it. Text set in `--display` that is missing from that prop falls back to a system font.
+
+### Studio
+
+Schema in `src/sanity/schemaTypes/`: `album`, and `siteSettings`, a single document. Labels are in `src/sanity/strings.ts` (en, zh-TW). `BatchPhotoInput` replaces the default list for `album.photos`; its logic is in `src/sanity/lib/photoPatches.ts` and tested.
+
+Field names are part of the live data. Add fields, do not rename or remove them.
+
+### Importer
+
+`importer/` is a separate Worker bound to the R2 bucket. `GET /import?prefix=izu/` lists a folder with the camera data from the first 128 KB of each file. Only the Studio uses it. It shares `src/lib/exif.ts` with the local source.
+
+## Design rules
+
+- Nothing touches the photographs: no filters, overlays, rounded corners, shadows, hover effects or cropping.
+- The interface is neutral. The only colour comes from the strips.
+- Short CJK titles are vertical (`readsVertically`), everything else is horizontal. Check both.
+- Colours, spacing and type are variables in `src/styles/global.css`. Plain CSS, no framework. Wide layout from 760px.
+- Visitor-facing text goes in `src/lib/i18n.ts` in every language.

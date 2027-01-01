@@ -1,4 +1,4 @@
-const R2_CDN = 'https://assets.sychen6192.org';
+const R2_CDN = 'https://assets.imshao.dev';
 
 /**
  * 組合 Cloudflare R2 動態壓縮圖片網址

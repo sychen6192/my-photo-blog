@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /admin
 
-Sitemap: https://gallery.sychen6192.org/sitemap-index.xml
+Sitemap: https://gallery.imshao.dev/sitemap-index.xml

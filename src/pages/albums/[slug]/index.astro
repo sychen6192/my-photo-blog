@@ -43,8 +43,9 @@ const wide = composeRows(items, WIDE);
 const narrow = composeRows(items, NARROW);
 
 const vertical = readsVertically(album.title);
-/** A short introduction joins the title; a long one gets its own block below. */
-const aside = album.summary.length <= 120;
+/** One short paragraph joins the title. Anything longer, or with links, gets its own block below. */
+const aside =
+  album.summary.length <= 120 && !/<(?:a|h\d|ul|ol|blockquote)\b|<\/p>\s*<p/.test(album.intro);
 const facts = [
   album.location,
   album.date && formatDate(album.date, locale, 'month'),

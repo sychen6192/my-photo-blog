@@ -70,7 +70,7 @@ async function resolvePhoto(photo: PhotoData, slug: string, fallbackAlt: string)
   return {
     ...rest,
     alt: alt || photo.title || fallbackAlt,
-    href: `/albums/${slug}/${encodeURIComponent(photo.id)}/`,
+    href: `/albums/${encodeURIComponent(slug)}/${encodeURIComponent(photo.id)}/`,
     src: copies[Math.min(1, copies.length - 1)],
     srcset: resizable ? copies.map((src, i) => `${src} ${widths[i]}w`).join(', ') : undefined,
     large: { src: copies[copies.length - 1], width: largest, height: scaled(largest) },

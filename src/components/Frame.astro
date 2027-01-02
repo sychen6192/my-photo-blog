@@ -32,9 +32,9 @@ const width = ({ share, count }: Place) =>
 
 const screens = (
   [
-    ['vast', '(min-width: 1680px) '],
-    ['wide', '(min-width: 1200px) '],
-    ['medium', '(min-width: 760px) '],
+    ['vast', '(min-width: 1680px)'],
+    ['wide', '(min-width: 1200px)'],
+    ['medium', '(min-width: 760px)'],
     ['narrow', ''],
   ] as const
 ).flatMap(([name, media]) => {
@@ -45,11 +45,13 @@ const widths = screens.map(({ name, place }) => `--${name}:${width(place)}`).joi
 
 /** About the same for the browser's choice of a file. */
 const sizes = screens
-  .flatMap(({ media, hanging: { room, enough }, place }) => {
+  .flatMap(({ media, hanging: { room, phone }, place }) => {
     const size = (part = 1) =>
       `min((${room}) * ${+(place.share * part).toFixed(3)}, ${Math.round(82 * ratio)}vh)`;
-    const fine = enough && `(max-width: 500px) and (min-resolution: 2.5dppx) ${size(enough)}`;
-    return [fine, media + size()].filter(Boolean);
+    const normal = `${media} ${size()}`.trim();
+    if (!phone) return [normal];
+    const fine = [media, `(max-width: ${phone.upTo}px)`, '(min-resolution: 2.5dppx)'];
+    return [`${fine.filter(Boolean).join(' and ')} ${size(phone.part)}`, normal];
   })
   .join(', ');
 ---

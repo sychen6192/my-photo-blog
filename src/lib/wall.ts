@@ -32,10 +32,11 @@ export interface Hanging {
   /** The width of the wall in CSS, for the browser's choice of a file. */
   room: string;
   /**
-   * How much of that is enough for a phone with three pixels to a point. Nobody sees the third
-   * one in a small photo, and the next smaller file is a third of the size.
+   * How much of that is enough for a phone with three pixels to a point, in windows up to this
+   * many pixels wide. Nobody sees the third one in a small photo, and the next smaller file is a
+   * third of the size.
    */
-  enough?: number;
+  phone?: { upTo: number; part: number };
 }
 
 /** Below 760px, from 760px, from 1200px and, where that helps, from 1680px. */
@@ -70,7 +71,7 @@ export const HOME: Wall = {
     gutter: 4,
     least: 1.5,
     room: '100vw - 0.5rem',
-    enough: 0.55,
+    phone: { upTo: 500, part: 0.55 },
   },
   medium: {
     rhythm: [6],
@@ -80,6 +81,7 @@ export const HOME: Wall = {
     gutter: 4,
     least: 4,
     room: '100vw - 0.5rem',
+    phone: { upTo: 1000, part: 0.55 },
   },
   wide: {
     rhythm: [6],

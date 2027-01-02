@@ -103,15 +103,13 @@ const sizes = `(min-width: 760px) ${full ? `min(100vw, ${Math.round(94 * ratio)}
       gap: 0 1.5rem;
       padding: 4rem 1.125rem 0.875rem;
       background: linear-gradient(to top, rgb(0 0 0 / 0.75), transparent);
-      font-size: var(--small);
-      line-height: 1.6;
+      font: var(--type-ui);
       opacity: 0;
       transition: opacity 0.3s;
     }
     .exposure {
       opacity: 0.75;
-      font-size: 0.8125rem;
-      font-variant-numeric: tabular-nums;
+      font: var(--type-meta);
     }
     img {
       transition: transform 1.2s var(--ease);

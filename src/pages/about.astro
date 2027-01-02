@@ -82,41 +82,40 @@ const equipment = [
 <style>
   .page {
     display: grid;
-    gap: 3rem;
-    padding: clamp(3rem, 12vh, 7rem) var(--edge) 6rem;
-  }
-  h1 {
-    font-size: clamp(2.25rem, 3.8vw, 3.5rem);
+    gap: var(--space-48);
+    padding: var(--space-48) var(--margin) var(--space-96);
   }
   h2 {
-    margin-bottom: 0.75rem;
-    font-size: 1.5rem;
+    margin-bottom: var(--space-12);
   }
   .text {
     display: grid;
     align-content: start;
-    gap: 3.5rem;
-    max-width: 38rem;
-  }
-  .prose {
-    font-size: 1.125rem;
+    gap: var(--space-64);
+    max-width: 36rem;
   }
   section {
     display: grid;
-    gap: 0.25rem;
-    scroll-margin-top: 2rem;
+    gap: var(--space-4);
+    scroll-margin-top: var(--space-32);
   }
   dl {
     display: grid;
-    gap: 1rem;
+    gap: var(--space-16);
   }
   dt {
-    color: var(--quiet);
-    font-size: var(--small);
+    color: var(--muted);
+    font: var(--type-ui);
   }
-  @media (min-width: 1000px) {
+  @media (min-width: 760px) {
+    .page {
+      padding-top: var(--space-64);
+    }
+  }
+  @media (min-width: 1200px) {
     .page {
       grid-template-columns: 5fr 7fr;
+      padding-top: var(--space-96);
     }
   }
 </style>

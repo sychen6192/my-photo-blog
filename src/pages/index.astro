@@ -23,7 +23,6 @@ const follower = (i: number) => {
 ---
 
 <Base
-  overlay={albums.length > 0}
   preview={albums.find((album) => album.cover)?.cover?.preview}
   display={albums.map((album) => album.title).join('') + (albums.length ? '' : t.noAlbums)}
   jsonLd={websiteData(site)}
@@ -58,8 +57,8 @@ const follower = (i: number) => {
   .chapters > li {
     position: sticky;
     top: 0;
-    height: 100vh;
-    height: 100svh;
+    height: calc(100vh - var(--header));
+    height: calc(100svh - var(--header));
     min-height: 20rem;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -74,9 +73,6 @@ const follower = (i: number) => {
     }
     .chapters :global(.first .text) {
       animation: rise 1s 0.1s var(--ease) backwards;
-    }
-    :global(:active-view-transition) .chapters :global(.first :is(img, .text)) {
-      animation: none;
     }
   }
   @keyframes settle {
@@ -96,15 +92,14 @@ const follower = (i: number) => {
     display: grid;
     gap: 2.5rem 0.5rem;
     padding: 4rem 0 2rem;
-    background: var(--ground);
+    background: var(--canvas);
   }
   .empty {
-    padding: 20vh var(--edge);
-    color: var(--quiet);
+    padding: var(--space-128) var(--margin);
+    color: var(--muted);
   }
   .empty h2 {
     color: var(--ink);
-    font-size: 2.25rem;
   }
   @media (min-width: 760px) {
     .older {

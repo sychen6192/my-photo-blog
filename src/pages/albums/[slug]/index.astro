@@ -48,7 +48,6 @@ const facts = [
   title={album.title}
   description={album.summary || `${album.title}, ${facts.join(', ')}`}
   preview={(album.cover ?? photos[0])?.preview}
-  overlay
   display={[album.title, next?.title, album.intro.includes('<h') ? album.summary : ''].join('')}
   jsonLd={albumData(site, album)}
 >
@@ -93,25 +92,26 @@ const facts = [
   .opening {
     position: sticky;
     top: 0;
-    height: calc(100vh - 5rem);
-    height: calc(100svh - 5rem);
+    height: calc(100vh - 5rem - var(--header));
+    height: calc(100svh - 5rem - var(--header));
     min-height: 18rem;
   }
   .photos {
     position: relative;
-    background: var(--ground);
+    background: var(--canvas);
   }
   .wall {
+    --gap: 0.25rem;
     display: grid;
     grid-template-columns: repeat(120, minmax(0, 1fr));
     padding: calc(var(--gap) / 2) 0;
   }
   .prose,
   .empty {
-    padding: 4rem var(--edge);
+    padding: var(--space-64) var(--margin);
   }
   .empty {
-    color: var(--quiet);
+    color: var(--muted);
   }
   aside {
     position: relative;
@@ -128,8 +128,7 @@ const facts = [
     }
     .prose {
       margin-inline: auto;
-      padding-block: 6rem;
-      font-size: 1.125rem;
+      padding-block: var(--space-96);
     }
   }
   @media (prefers-reduced-motion: reduce) {

@@ -40,7 +40,9 @@ Publishing in Sanity calls a Cloudflare Deploy Hook on `main`, which rebuilds th
 
 The viewer (`src/scripts/viewer.ts`, PhotoSwipe) opens on top of the album page and keeps the address in step with the photo.
 
-`src/lib/display-font.ts` cuts the title typeface down to the characters in a page's `display` prop and inlines it. Text set in `--display` that is missing from that prop falls back to a system font.
+`src/lib/display-font.ts` cuts the title typeface down to the characters in a page's `display` prop and inlines it. Text set in `--serif` that is missing from that prop falls back to a system font.
+
+The setting `theme` is what visitors see first. They can switch it in `Header.astro`, and a script in the head of `Base.astro` applies their choice before the first paint.
 
 ### Studio
 
@@ -60,10 +62,12 @@ The bucket is public, so originals must not go there. `src/sanity/lib/prepare.ts
 
 ## Design rules
 
-- A dark room with a lit screen: the photographs are the only colour and the only light.
+`DESIGN.md` has the values, the reasons and the order of the redesign that is under way.
+
+- Two themes: a gallery wall (`light`, the default) and a darkroom (`dark`). The photographs are the only colour. The viewer is dark in both.
 - No filters, rounded corners, shadows or accent colour. Shade lies over a photo only where text stands on it, dark enough for small text (4.5:1) on a white sky.
 - Covers are cropped to fill the screen. Photos in an album are never cropped and keep their order.
-- Titles are set in light Mincho, everything else in Inter and the system's own font. No other typefaces.
+- Titles are set in light Mincho, dates, counts and camera data in DM Mono, everything else in Inter and the system's own font. No other typefaces.
 - Every control is at least 44px high and has a visible focus. Motion respects `prefers-reduced-motion`.
-- Colours, spacing, type and easing are variables in `src/styles/global.css`. Plain CSS, no framework. Wide layout from 760px. Check both, and both backgrounds (`theme`).
+- Colours, spacing (`--space-*`), type (`font: var(--type-*)`) and easing are variables in `src/styles/global.css`. Use them, and nothing in between. Plain CSS, no framework. Layouts change at 760px and 1200px. Check 390, 768 and 1440px in both themes.
 - Visitor-facing text goes in `src/lib/i18n.ts` in every language.

@@ -3,7 +3,7 @@
 import type { Album } from '../lib/albums.ts';
 import { formatDate } from '../lib/i18n.ts';
 import { getSite } from '../lib/site.ts';
-import { albumTransition, shorten, typeWidth } from '../lib/text.ts';
+import { shorten, typeWidth } from '../lib/text.ts';
 
 interface Props {
   album: Album;
@@ -11,7 +11,7 @@ interface Props {
   opening?: boolean;
   /** Small line above the title. */
   label?: string;
-  /** First on the page, with the header on top of it. */
+  /** First on the page. */
   first?: boolean;
   /** The album that follows further down the page. */
   next?: { title: string; href: string };
@@ -33,7 +33,7 @@ const width = typeWidth(album.title);
 
 <article
   class:list={['chapter', { first, latin: width < [...album.title].length * 0.7 }]}
-  style={`--type-width:${width.toFixed(2)};${albumTransition(album.slug)}`}
+  style={`--type-width:${width.toFixed(2)}`}
 >
   {cover && (
     <picture>
@@ -129,42 +129,13 @@ const width = typeWidth(album.title);
       transparent min(26rem, 80%)
     );
   }
-  .first::after {
-    content: '';
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: -1;
-    height: min(15rem, 45%);
-    /* Dark enough for small text on a white sky, and eased so that the edge does not show. */
-    background: linear-gradient(
-      rgb(0 0 0 / 0.66),
-      rgb(0 0 0 / 0.58) 3rem,
-      rgb(0 0 0 / 0.38) 40%,
-      rgb(0 0 0 / 0.16) 65%,
-      rgb(0 0 0 / 0.04) 85%,
-      transparent
-    );
-  }
-  /* The header scrolls away, and its shade goes with it. */
-  @supports (animation-timeline: scroll()) {
-    .first::after {
-      animation: clear linear both;
-      animation-timeline: scroll(root);
-      animation-range: 0 15rem;
-    }
-  }
-  @keyframes clear {
-    to {
-      opacity: 0;
-    }
-  }
 
   .text {
-    padding: 6rem var(--edge) max(1rem, env(safe-area-inset-bottom));
+    padding: 6rem var(--margin) max(1rem, env(safe-area-inset-bottom));
   }
   h1,
   h2 {
-    font-size: clamp(2.25rem, min(16vw, (100vw - 2 * var(--edge)) / var(--type-width)), 8rem);
+    font-size: clamp(2.25rem, min(16vw, (100vw - 2 * var(--margin)) / var(--type-width)), 8rem);
     line-height: 1.15;
     letter-spacing: 0.02em;
   }
@@ -189,7 +160,7 @@ const width = typeWidth(album.title);
   }
   .label {
     margin-bottom: 0.25rem;
-    font-size: var(--small);
+    font: var(--type-ui);
   }
   .intro {
     max-width: 34em;
@@ -230,7 +201,7 @@ const width = typeWidth(album.title);
     gap: 0.5rem;
     min-height: 2.75rem;
     margin-left: auto;
-    font-family: var(--display);
+    font-family: var(--serif);
     font-size: 1.125rem;
     text-decoration: none;
   }

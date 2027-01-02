@@ -1,6 +1,6 @@
 /*
- * A dark room with a lit screen. The photographs are the only colour and the only
- * light; the type is white, thin and out of the way.
+ * A gallery wall in the light theme, a darkroom in the dark one. The photographs are the only
+ * colour; the type is small and out of their way. DESIGN.md has the reasons behind the values.
  */
 
 @font-face {
@@ -13,49 +13,92 @@
     U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-:root {
-  /* Colour */
-  --ground: #000;
-  --ink: #f5f5f5;
-  --quiet: #a3a3a3;
-  --line: #333;
-  color-scheme: dark;
-
-  /* Space, in steps of 4 and 8 */
-  --edge: clamp(1.25rem, 3.5vw, 3.5rem);
-  --gap: 0.25rem;
-
-  /* Type */
-  --display:
-    'Gallery Display', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', 'Noto Serif',
-    Georgia, serif;
-  --sans: 'Inter Variable', 'Helvetica Neue', Arial, sans-serif;
-  --small: 0.875rem;
-
-  /* Motion: quick to start, slow to settle */
-  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+@font-face {
+  font-family: 'DM Mono';
+  font-display: swap;
+  src: url('@fontsource/dm-mono/files/dm-mono-latin-400-normal.woff2') format('woff2');
+  unicode-range:
+    U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A,
+    U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
 }
 
-:root[data-theme='light'] {
-  --ground: #fff;
-  --ink: #0a0a0a;
-  --quiet: #636363;
-  --line: #dcdcdc;
+:root {
+  /* Colour */
+  --canvas: #f8f7f4;
+  --surface: #fff;
+  --ink: #141413;
+  --muted: #6e6d68;
+  --line: rgb(20 20 19 / 0.08);
+  --line-strong: rgb(20 20 19 / 0.5);
   color-scheme: light;
+
+  /* Space, named after its size in pixels. Nothing uses a size in between. */
+  --space-4: 0.25rem;
+  --space-8: 0.5rem;
+  --space-12: 0.75rem;
+  --space-16: 1rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
+  --space-48: 3rem;
+  --space-64: 4rem;
+  --space-96: 6rem;
+  --space-128: 8rem;
+  /* Beside the page, between photos, and the height of the header */
+  --margin: 1.25rem;
+  --gutter: var(--space-8);
+  --header: 3.5rem;
+
+  /* Type. Each style is a whole `font` value. */
+  --serif:
+    'Gallery Display', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', 'Noto Serif',
+    Georgia, serif;
+  --sans: 'Inter Variable', var(--local, 'Helvetica Neue', Arial), sans-serif;
+  --mono: 'DM Mono', var(--local, ui-monospace, Menlo, Consolas), monospace;
+  --type-display: 300 clamp(2rem, 1.375rem + 2.4vw, 3.5rem) / 1.2 var(--serif);
+  --type-title: 300 1.25rem / 1.75rem var(--serif);
+  --type-body: 400 1rem / 1.75rem var(--sans);
+  --type-ui: 400 0.875rem / 1.25rem var(--sans);
+  --type-meta: 400 0.75rem / 1rem var(--mono);
+
+  /* Motion: under the pointer, and everything else */
+  --fast: 120ms;
+  --base: 180ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root[data-theme='dark'] {
+  --canvas: #0d0d0d;
+  --surface: #151515;
+  --ink: #f2f1ee;
+  --muted: #8a8984;
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.4);
+  color-scheme: dark;
 }
 
 /* Name the fonts per language: the system's own order follows the phone's
    language, which shows Japanese titles with Chinese character shapes. */
 :root:lang(ja) {
-  --sans:
-    'Inter Variable', 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans CJK JP', 'Noto Sans JP',
-    sans-serif;
+  --local: 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans CJK JP', 'Noto Sans JP';
 }
 :root:lang(zh) {
-  --display: 'Gallery Display', 'Songti TC', 'Noto Serif CJK TC', 'Noto Serif TC', PMingLiU, serif;
-  --sans:
-    'Inter Variable', 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', 'Noto Sans TC',
-    sans-serif;
+  --serif: 'Gallery Display', 'Songti TC', 'Noto Serif CJK TC', 'Noto Serif TC', PMingLiU, serif;
+  --local: 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', 'Noto Sans TC';
+}
+
+@media (min-width: 760px) {
+  :root {
+    --margin: 2.5rem;
+    --gutter: var(--space-12);
+  }
+}
+@media (min-width: 1200px) {
+  :root {
+    /* Past 1680 pixels the page stops growing and the space beside it takes the rest. */
+    --margin: max(4rem, (100vw - 105rem) / 2);
+    --gutter: var(--space-16);
+    --header: 4rem;
+  }
 }
 
 *,
@@ -67,7 +110,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  background: var(--ground);
+  background: var(--canvas);
 }
 
 body {
@@ -78,7 +121,7 @@ body {
   min-height: 100svh;
   margin: 0;
   color: var(--ink);
-  font: 400 1rem/1.7 var(--sans);
+  font: var(--type-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -108,15 +151,19 @@ ol {
 h1,
 h2,
 h3 {
-  font-family: var(--display);
-  font-weight: 300;
-  line-height: 1.25;
+  font: var(--type-title);
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
+h1 {
+  font: var(--type-display);
+}
+p {
+  text-wrap: pretty;
+}
 
 /* Line breaks between phrases instead of inside words, where the browser can tell them apart. */
-:lang(ja) :is(h1, h2, h3, figcaption, .intro) {
+:lang(ja) :is(h1, h2, h3, p) {
   word-break: auto-phrase;
 }
 
@@ -127,12 +174,12 @@ img {
 
 a {
   color: inherit;
-  text-decoration-color: var(--line);
+  text-decoration-color: var(--line-strong);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.35em;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
-  transition: text-decoration-color 0.2s;
+  transition: text-decoration-color var(--fast) var(--ease);
 }
 a:hover {
   text-decoration-color: currentColor;
@@ -164,21 +211,20 @@ button {
 
 /* Running text, on the About page and in long introductions. */
 .prose {
-  max-width: 38em;
+  max-width: 36em;
 }
 .prose > * + * {
-  margin-top: 1em;
+  margin-top: var(--space-16);
 }
 .prose :is(h2, h3) {
-  margin-top: 2em;
-  font-size: 1.5rem;
+  margin-top: var(--space-48);
 }
 .prose :is(ul, ol) {
-  padding-left: 1.25em;
+  padding-left: var(--space-24);
   list-style: revert;
 }
 
-/* An album's picture travels to the album's own page. */
+/* One page or theme fades into the next. */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
@@ -186,20 +232,17 @@ button {
   @view-transition {
     navigation: auto;
   }
-  ::view-transition-group(*) {
-    animation-duration: 0.45s;
-    animation-timing-function: var(--ease);
-  }
   ::view-transition-old(root),
   ::view-transition-new(root) {
-    animation-duration: 0.25s;
+    animation-duration: var(--base);
+    animation-timing-function: var(--ease);
   }
 }
 
 @media print {
-  :root {
-    --ground: #fff;
+  :root[data-theme] {
+    --canvas: #fff;
     --ink: #000;
-    --quiet: #444;
+    --muted: #444;
   }
 }

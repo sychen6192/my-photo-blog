@@ -1,13 +1,7 @@
 ---
 import { getSite } from '../lib/site.ts';
 
-interface Props {
-  /** Lies on top of the photograph that opens the page. */
-  overlay?: boolean;
-}
-
-const { overlay = false } = Astro.props;
-const { name, t } = await getSite();
+const { name, t, theme } = await getSite();
 const here = Astro.url.pathname.replace(/\/?$/, '/');
 const links = [
   { href: '/', label: t.albums },
@@ -15,7 +9,7 @@ const links = [
 ];
 ---
 
-<header class:list={{ overlay }}>
+<header>
   <a class="name" href="/">
     {name}
   </a>
@@ -26,48 +20,115 @@ const links = [
       </a>
     ))}
   </nav>
+  <button
+    type="button"
+    data-theme-switch
+    aria-pressed={theme === 'dark' ? 'true' : 'false'}
+    aria-label={t.darkTheme}
+    title={t.darkTheme}
+  >
+    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+      <circle cx="8" cy="8" r="6.5"></circle>
+      <path d="M8 1.5a6.5 6.5 0 0 1 0 13z"></path>
+    </svg>
+  </button>
 </header>
+
+<script>
+  /**
+   * Lets a visitor switch between the themes. Their choice stays in this browser, and the
+   * script in the head of Base.astro puts it on before the next page is painted.
+   */
+  const root = document.documentElement;
+  const button = document.querySelector('[data-theme-switch]');
+  const browserBar = document.querySelector('meta[name="theme-color"]');
+  const stillness = matchMedia('(prefers-reduced-motion: reduce)');
+
+  function wear(theme: string | undefined) {
+    root.dataset.theme = theme;
+    button?.setAttribute('aria-pressed', String(theme === 'dark'));
+    browserBar?.setAttribute('content', getComputedStyle(root).backgroundColor);
+  }
+
+  button?.addEventListener('click', () => {
+    const theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    try {
+      localStorage.setItem('gallery-theme', theme);
+    } catch {
+      // Without storage the choice lasts until the next page.
+    }
+    if (stillness.matches || !document.startViewTransition) wear(theme);
+    else document.startViewTransition(() => wear(theme));
+  });
+
+  /** Another tab may have switched, or this page comes back as it was left. */
+  function catchUp() {
+    try {
+      wear(localStorage.getItem('gallery-theme') ?? root.dataset.theme);
+    } catch {
+      wear(root.dataset.theme);
+    }
+  }
+  window.addEventListener('storage', catchUp);
+  window.addEventListener('pageshow', catchUp);
+  catchUp();
+</script>
 
 <style>
   header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1.5rem;
-    padding: 0.75rem var(--edge);
-  }
-  .overlay {
-    position: absolute;
-    inset: 0 0 auto;
-    z-index: 2;
-    color: #fff;
-    /* Stays on top while an album's picture travels underneath. */
-    view-transition-name: header;
-  }
-  nav {
-    display: flex;
-    gap: 1.75rem;
-    font-size: 0.9375rem;
+    gap: var(--space-24);
+    height: var(--header);
+    padding-inline: var(--margin);
+    font: var(--type-ui);
   }
   a {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.75rem;
+    line-height: 2.75rem;
     text-decoration: none;
     white-space: nowrap;
   }
   .name {
-    font-size: 1.125rem;
-    font-weight: 500;
-    letter-spacing: -0.01em;
+    overflow: hidden;
+    margin-right: auto;
+    text-overflow: ellipsis;
   }
+  nav {
+    display: flex;
+    gap: var(--space-24);
+  }
+  /* Room for a finger on both sides of a short word. */
   nav a {
-    opacity: 0.8;
-    transition: opacity 0.2s;
+    margin-inline: calc(-1 * var(--space-8));
+    padding-inline: var(--space-8);
   }
-  .overlay nav a,
+  button {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin-inline: -0.875rem;
+    padding: 0;
+  }
+  button:focus-visible {
+    outline-offset: -6px;
+  }
+  nav a,
+  button {
+    color: var(--muted);
+    transition: color var(--fast) var(--ease);
+  }
   nav a:hover,
-  nav a[aria-current] {
-    opacity: 1;
+  nav a[aria-current],
+  button:hover {
+    color: var(--ink);
+  }
+  circle {
+    fill: none;
+    stroke: currentColor;
+  }
+  path {
+    fill: currentColor;
   }
 </style>

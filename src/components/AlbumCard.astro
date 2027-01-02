@@ -3,7 +3,6 @@
 import type { Album } from '../lib/albums.ts';
 import { formatDate } from '../lib/i18n.ts';
 import { getSite } from '../lib/site.ts';
-import { albumTransition } from '../lib/text.ts';
 
 interface Props {
   album: Album;
@@ -29,7 +28,7 @@ const facts = [
       alt={cover.alt}
       loading="lazy"
       decoding="async"
-      style={`background:${cover.color};${albumTransition(album.slug)}`}
+      style={`background:${cover.color}`}
     />
   )}
   <h2>
@@ -55,11 +54,10 @@ const facts = [
   }
   h2,
   p {
-    padding-inline: var(--edge);
+    padding-inline: var(--margin);
   }
   h2 {
     padding-right: 0;
-    font-size: 1.5rem;
   }
   h2 a {
     text-decoration: none;
@@ -71,8 +69,8 @@ const facts = [
   }
   p {
     padding-left: 0;
-    color: var(--quiet);
-    font-size: var(--small);
+    color: var(--muted);
+    font: var(--type-meta);
   }
   @media (min-width: 760px) {
     h2,

@@ -1,18 +1,20 @@
-/* The viewer is the same room with one photograph lit. */
+/* A darkroom with one photograph lit, whatever the theme of the page. */
 .pswp {
-  --pswp-bg: var(--ground);
+  --canvas: #0a0a0a;
+  --ink: #f2f1ee;
+  --muted: #8a8984;
+  --pswp-bg: var(--canvas);
   --pswp-placeholder-bg: transparent;
   --pswp-icon-color: var(--ink);
-  --pswp-error-text-color: var(--quiet);
+  --pswp-error-text-color: var(--muted);
 }
 
 .pswp__counter {
   height: 60px;
   margin: 0;
-  padding-inline: max(var(--edge), env(safe-area-inset-left)) 0;
-  color: var(--quiet);
-  font-size: var(--small);
-  font-variant-numeric: tabular-nums;
+  padding-inline: max(var(--margin), env(safe-area-inset-left)) 0;
+  color: var(--muted);
+  font: var(--type-meta);
   line-height: 60px;
   text-shadow: none;
   opacity: 1;
@@ -44,11 +46,10 @@
   display: grid;
   align-items: baseline;
   gap: 0 2rem;
-  padding: 1rem var(--edge) max(1.25rem, env(safe-area-inset-bottom));
+  padding: 1rem var(--margin) max(1.25rem, env(safe-area-inset-bottom));
   color: var(--ink);
-  font-size: 0.9375rem;
-  line-height: 1.6;
-  transition: opacity 0.2s;
+  font: var(--type-ui);
+  transition: opacity var(--base) var(--ease);
 }
 .pswp__label p {
   overflow: hidden;
@@ -56,10 +57,9 @@
   white-space: nowrap;
 }
 .pswp__label p + p {
-  min-height: 1.6em;
-  color: var(--quiet);
-  font-size: var(--small);
-  font-variant-numeric: tabular-nums;
+  min-height: 1rem;
+  color: var(--muted);
+  font: var(--type-meta);
 }
 
 /* Controls fade with the rest when a visitor taps the photo. */

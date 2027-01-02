@@ -63,8 +63,3 @@ const SQUARE =
 export function typeWidth(title: string): number {
   return [...title].reduce((width, character) => width + (SQUARE.test(character) ? 1.02 : 0.56), 0);
 }
-
-/** Names an album's picture, so that it travels from one page to the next. */
-export function albumTransition(slug: string): string {
-  return `view-transition-name:album-${slug.replace(/[^\p{L}\p{N}]+/gu, '-')}`;
-}

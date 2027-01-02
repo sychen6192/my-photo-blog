@@ -95,6 +95,7 @@ export const siteSettings = defineType({
       name: 'theme',
       title: t.theme,
       type: 'string',
+      description: t.themeHelp,
       options: {
         list: [
           { value: 'dark', title: t.themeDark },

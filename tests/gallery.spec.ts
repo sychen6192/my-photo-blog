@@ -35,6 +35,55 @@ test.describe('home', () => {
   });
 });
 
+test.describe('theme', () => {
+  const root = (page: Page) => page.locator('html');
+  const darkTheme = (page: Page) => page.getByRole('button', { name: 'Dark theme' });
+
+  test('switches to dark and stays that way from page to page', async ({ page }) => {
+    await page.goto('/');
+    await expect(root(page)).toHaveAttribute('data-theme', 'light');
+    await expect(darkTheme(page)).toHaveAttribute('aria-pressed', 'false');
+
+    await darkTheme(page).click();
+    await expect(root(page)).toHaveAttribute('data-theme', 'dark');
+    await expect(darkTheme(page)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      'rgb(13, 13, 13)',
+    );
+
+    await page.goto(ALBUM);
+    await expect(root(page)).toHaveAttribute('data-theme', 'dark');
+    await expect(darkTheme(page)).toHaveAttribute('aria-pressed', 'true');
+
+    // The page behind the back button was left in the dark theme.
+    await darkTheme(page).click();
+    await page.goBack();
+    await expect(root(page)).toHaveAttribute('data-theme', 'light');
+    await expect(darkTheme(page)).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  test('is on before anything is painted', async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem('gallery-theme', 'dark');
+      new MutationObserver((_changes, observer) => {
+        if (!document.body) return;
+        (window as any).firstTheme = document.documentElement.dataset.theme;
+        observer.disconnect();
+      }).observe(document, { childList: true, subtree: true });
+    });
+    await page.goto('/');
+    expect(await page.evaluate(() => (window as any).firstTheme)).toBe('dark');
+  });
+
+  test('leaves the viewer dark on a light page', async ({ page }) => {
+    await page.goto(ALBUM);
+    await expect(page.locator('body')).toHaveCSS('color', 'rgb(20, 20, 19)');
+    await page.getByRole('link', { name: 'First light' }).click();
+    await expect(page.locator('.pswp__bg')).toHaveCSS('background-color', 'rgb(10, 10, 10)');
+  });
+});
+
 test.describe('album', () => {
   test('shows every photo in order and whole', async ({ page }) => {
     await page.goto(ALBUM);
@@ -171,6 +220,7 @@ test('every photo can be reached without JavaScript', async ({ browser, baseURL 
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
   const page = await context.newPage();
   await page.goto(ALBUM);
+  await expect(page.getByRole('button', { name: 'Dark theme' })).toBeHidden();
   await page.getByRole('link', { name: 'First light' }).click();
   await expect(page).toHaveURL(new RegExp(`${FIRST}$`));
   await page.getByRole('link', { name: 'Next photo' }).click();

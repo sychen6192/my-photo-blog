@@ -2,6 +2,7 @@
 
 const en = {
   skip: 'Skip to content',
+  darkTheme: 'Dark theme',
   albums: 'Albums',
   about: 'About',
   /** In the menu, where space is short. */
@@ -43,6 +44,7 @@ export type Strings = typeof en;
 
 const ja: Strings = {
   skip: '本文へ移動',
+  darkTheme: 'ダークテーマ',
   albums: 'アルバム',
   about: 'このサイトについて',
   aboutShort: 'About',
@@ -81,6 +83,7 @@ const ja: Strings = {
 
 const zhTW: Strings = {
   skip: '跳到主要內容',
+  darkTheme: '暗色主題',
   albums: '相簿',
   about: '關於',
   aboutShort: '關於',

@@ -18,27 +18,17 @@ interface Props {
   display?: string;
   /** schema.org data. */
   jsonLd?: object;
-  /** Lays the header over the picture that opens the page. */
-  overlay?: boolean;
   /** Keeps the page out of search results. */
   hidden?: boolean;
 }
 
-const {
-  title,
-  description,
-  preview,
-  display = '',
-  jsonLd,
-  overlay = false,
-  hidden = false,
-} = Astro.props;
+const { title, description, preview, display = '', jsonLd, hidden = false } = Astro.props;
 const site = await getSite();
 const fullTitle = title ? `${title} | ${site.name}` : site.name;
 const summary = shorten(description || site.description);
 const canonical = new URL(Astro.url.pathname, gallery.url).href;
 const fontCss = await displayFont(display);
-const ground = { dark: '#000000', light: '#ffffff' }[site.theme];
+const canvas = { dark: '#0d0d0d', light: '#f8f7f4' }[site.theme];
 ---
 
 <!doctype html>
@@ -49,7 +39,21 @@ const ground = { dark: '#000000', light: '#ffffff' }[site.theme];
     <title>{fullTitle}</title>
     <meta name="description" content={summary} />
     {hidden ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <meta name="theme-color" content={ground} />
+    <meta name="theme-color" content={canvas} />
+    <script is:inline>
+      // The visitor's own choice of theme, before anything is painted.
+      try {
+        const theme = localStorage.getItem('gallery-theme');
+        if (theme) document.documentElement.dataset.theme = theme;
+      } catch {}
+    </script>
+    <noscript>
+      <style is:inline>
+        [data-theme-switch] {
+          display: none !important;
+        }
+      </style>
+    </noscript>
     <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -82,7 +86,7 @@ const ground = { dark: '#000000', light: '#ffffff' }[site.theme];
     <a class="skip" href="#content">
       {site.t.skip}
     </a>
-    <Header overlay={overlay} />
+    <Header />
     <main id="content" tabindex="-1">
       <slot />
     </main>
@@ -106,11 +110,11 @@ const ground = { dark: '#000000', light: '#ffffff' }[site.theme];
 <style>
   .skip {
     position: absolute;
-    inset: 0.5rem auto auto 0.5rem;
+    inset: var(--space-8) auto auto var(--space-8);
     z-index: 10;
-    padding: 0.5rem 1rem;
-    background: var(--ink);
-    color: var(--ground);
+    padding: var(--space-12) var(--space-16);
+    background: var(--surface);
+    font: var(--type-ui);
     transform: translateY(-200%);
   }
   .skip:focus {
@@ -123,7 +127,7 @@ const ground = { dark: '#000000', light: '#ffffff' }[site.theme];
     opacity: 0;
   }
   :global(img[data-fade='in']) {
-    animation: appear 0.5s;
+    animation: appear var(--base) var(--ease);
   }
   @keyframes appear {
     from {

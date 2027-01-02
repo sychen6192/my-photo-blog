@@ -58,7 +58,7 @@ export interface SiteSettings {
   owner: string;
   /** Language of the interface. */
   locale: Locale;
-  /** Colour behind the photographs. */
+  /** What visitors see first. They can switch it for themselves. */
   theme: Theme;
   /** Profiles and other sites, shown in the footer. */
   links: { label: string; url: string }[];
@@ -97,7 +97,7 @@ export function defineGallery(
   if (!/^https?:\/\//.test(url)) {
     throw new Error(`gallery.config.ts: url must start with https:// (got "${options.url}")`);
   }
-  return { ...options, url, site: { theme: 'dark', links: [], ...options.site } };
+  return { ...options, url, site: { theme: 'light', links: [], ...options.site } };
 }
 
 /** Albums are folders of photos in this repository. */

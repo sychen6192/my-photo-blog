@@ -36,22 +36,23 @@ const year = new Date().getFullYear();
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 0.25rem 2rem;
-    padding: 2rem var(--edge) max(2rem, env(safe-area-inset-bottom));
-    background: var(--ground);
-    color: var(--quiet);
-    font-size: var(--small);
+    gap: var(--space-4) var(--space-32);
+    padding: var(--space-32) var(--margin) max(var(--space-32), env(safe-area-inset-bottom));
+    background: var(--canvas);
+    color: var(--muted);
+    font: var(--type-ui);
   }
   ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 1.75rem;
+    gap: 0 var(--space-24);
   }
   a {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
     text-decoration: none;
+    transition: color var(--fast) var(--ease);
   }
   a:hover {
     color: var(--ink);

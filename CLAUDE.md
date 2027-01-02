@@ -34,7 +34,7 @@ Publishing in Sanity calls a Cloudflare Deploy Hook on `main`, which rebuilds th
 ### Pages
 
 - `/`: albums, newest first (`date`, or else when the album was created). `pairCovers` (`src/lib/covers.ts`) hangs their covers in pairs at build time, a large one beside a small one
-- `/albums/<slug>/`: the album's `Chapter`, then the photos, then the next album's `Chapter`. `composeWall` (`src/lib/wall.ts`) places the photos in a 120-column grid for wide screens and phones at build time; CSS variables on each `Frame` carry the result
+- `/albums/<slug>/`: the title and introduction, the photos, then a link to the next album. `composeWall` (`src/lib/wall.ts`) finds the rows for phones, tablets and wide screens at build time; CSS variables on each `Frame` carry the widths
 - `/albums/<slug>/<photo>/`: one page per photo, and the target of every shared link
 - `/rss.xml`, `/robots.txt`: generated
 
@@ -65,8 +65,8 @@ The bucket is public, so originals must not go there. `src/sanity/lib/prepare.ts
 `DESIGN.md` has the values, the reasons and the order of the redesign that is under way.
 
 - Two themes: a gallery wall (`light`, the default) and a darkroom (`dark`). The photographs are the only colour. The viewer is dark in both.
-- No filters, rounded corners, shadows or accent colour. Shade lies over a photo only where text stands on it, dark enough for small text (4.5:1) on a white sky.
-- Photos are never cropped, covers included, and those in an album keep their order. (A `Chapter` on an album page still crops, until step 3 of the redesign.)
+- No filters, rounded corners, shadows or accent colour. Nothing lies over a photo, no text and no shade. Under the pointer it gets a thin line around it, no more.
+- Photos are never cropped, covers included, and those in an album keep their order.
 - Titles are set in light Mincho, dates, counts and camera data in DM Mono, everything else in Inter and the system's own font. No other typefaces.
 - Every control is at least 44px high and has a visible focus. Motion respects `prefers-reduced-motion`.
 - Colours, spacing (`--space-*`), type (`font: var(--type-*)`) and easing are variables in `src/styles/global.css`. Use them, and nothing in between. Plain CSS, no framework. Layouts change at 760px and 1200px. Check 390, 768 and 1440px in both themes.

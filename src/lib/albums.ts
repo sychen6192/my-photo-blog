@@ -3,6 +3,7 @@ import { getImage } from 'astro:assets';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import gallery from '#gallery';
 import type { ImageRequest } from './config.ts';
+import { shortDate } from './i18n.ts';
 import { SMALL } from './inspect.ts';
 import { getSite } from './site.ts';
 import { plainText } from './text.ts';
@@ -27,50 +28,30 @@ export interface Album extends Omit<AlbumData, 'photos' | 'cover' | 'sortKey'> {
   href: string;
   /** The introduction without markup. */
   summary: string;
+  /** Place, month and number of photos, for the small print under the title. */
+  facts: string[];
   photos: Photo[];
   cover?: Photo;
-  /** The cover cropped for a phone, where it fills an upright screen. */
-  upright?: string;
 }
 
 const WIDTHS = [400, 800, 1200, 1600, 2400];
-/** Widths and shape of the crops for phones. */
-const UPRIGHT = { widths: [720, 1080], ratio: 9 / 16 };
 
 /** Address of one resized copy, from the image host or from Astro's own pipeline. */
-async function copy(
-  photo: PhotoData,
-  { width, height, format = 'auto' }: ImageRequest,
-): Promise<string> {
+async function copy(photo: PhotoData, { width, format = 'auto' }: ImageRequest): Promise<string> {
   if (photo.file) {
     const jpeg = format === 'jpeg';
     const image = await getImage({
       src: photo.file,
       width,
-      ...(height && { height, fit: 'cover' }),
       format: jpeg ? 'jpeg' : 'webp',
       quality: jpeg ? 85 : 82,
     });
     return image.src;
   }
   if (photo.key && gallery.source.type === 'sanity') {
-    return gallery.source.images.url(photo.key, { width, height, format });
+    return gallery.source.images.url(photo.key, { width, format });
   }
   throw new Error(`Photo ${photo.id} has neither a file nor a key`);
-}
-
-/** Crops a cover for phones. A wide photo scaled to an upright screen would show few of its pixels. */
-async function cropUpright(photo: PhotoData): Promise<string> {
-  // See below: the size of a hosted photo may be that of a small copy.
-  const limit = photo.width > SMALL ? Math.floor(photo.height * UPRIGHT.ratio) : Infinity;
-  const widths = [...new Set(UPRIGHT.widths.map((width) => Math.min(width, limit)))];
-  const copies = await Promise.all(
-    widths.map(async (width) => {
-      const height = Math.round(width / UPRIGHT.ratio);
-      return `${await copy(photo, { width, height })} ${width}w`;
-    }),
-  );
-  return copies.join(', ');
 }
 
 async function resolvePhoto(photo: PhotoData, slug: string, fallbackAlt: string): Promise<Photo> {
@@ -115,10 +96,14 @@ async function resolveAlbum({ id: slug, data }: CollectionEntry<'albums'>): Prom
     slug,
     href: `/albums/${encodeURIComponent(slug)}/`,
     summary: plainText(data.intro),
+    facts: [
+      data.location,
+      data.date && shortDate(data.date, 'month'),
+      t.photos(photos.length),
+    ].filter((fact): fact is string => Boolean(fact)),
     photos,
     cover:
       coverIndex >= 0 ? photos[coverIndex] : cover && (await resolvePhoto(cover, slug, data.title)),
-    upright: cover && cover.width > cover.height ? await cropUpright(cover) : undefined,
   };
 }
 

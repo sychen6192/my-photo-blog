@@ -1,94 +1,77 @@
 import { describe, expect, it } from 'vitest';
-import { COLUMNS, composeWall, NARROW, WIDE, type Place, type WallItem } from './wall.ts';
+import {
+  composeWall,
+  MEDIUM,
+  NARROW,
+  WIDE,
+  type Hanging,
+  type Place,
+  type WallItem,
+} from './wall.ts';
 
-const wide: WallItem = { ratio: 1.5 };
-const tall: WallItem = { ratio: 2 / 3 };
-const album = (count: number, item = wide) => Array.from({ length: count }, () => item);
+const LANDSCAPE: WallItem = { ratio: 1.5 };
+const PORTRAIT: WallItem = { ratio: 2 / 3 };
+const album = (count: number, item = LANDSCAPE) => Array.from({ length: count }, () => item);
 
-/** Widths as percentages, one array per photo in order: [width, rows]. */
-const shape = (places: Place[]) =>
-  places.map(({ columns, rows }) => [Math.round((100 * columns) / COLUMNS), rows]);
-
-/** Counts how often each cell of the grid is covered. */
-function coverage(places: Place[]): number[] {
-  const height = Math.max(0, ...places.map(({ row, rows }) => row + rows - 1));
-  const cells = new Array<number>(height * COLUMNS).fill(0);
-  for (const { column, columns, row, rows } of places) {
-    for (let y = row; y < row + rows; y++) {
-      for (let x = column; x < column + columns; x++) cells[(y - 1) * COLUMNS + x - 1]++;
-    }
+/** Splits the photos into the rows they hang in. */
+function rows(places: Place[]): Place[][] {
+  const result: Place[][] = [];
+  for (let i = 0; i < places.length; i += places[i].count) {
+    result.push(places.slice(i, i + places[i].count));
   }
-  return cells;
+  return result;
 }
+const counts = (items: WallItem[], hanging: Hanging) =>
+  rows(composeWall(items, hanging)).map((row) => row.length);
 
 describe('composeWall', () => {
-  it('alternates large and small photos on a wide screen', () => {
-    expect(shape(composeWall(album(11), WIDE))).toEqual([
-      [67, 2],
-      [33, 1],
-      [33, 1],
-      [50, 1],
-      [50, 1],
-      [33, 1],
-      [33, 1],
-      [67, 2],
-      [33, 1],
-      [33, 1],
-      [33, 1],
-    ]);
+  it('lets two large photos take turns with three smaller ones on a wide screen', () => {
+    expect(counts(album(10), WIDE)).toEqual([2, 3, 2, 3]);
+    expect(counts(album(14), WIDE)).toEqual([2, 3, 2, 3, 2, 2]);
   });
 
-  it('puts one photo across a phone, then a pair', () => {
-    expect(shape(composeWall(album(4), NARROW))).toEqual([
-      [100, 1],
-      [50, 1],
-      [50, 1],
-      [100, 1],
-    ]);
+  it('hangs two in a row on a tablet, and an odd one last', () => {
+    expect(counts(album(5), MEDIUM)).toEqual([2, 2, 1]);
   });
 
-  it('fills the wall without holes or overlaps, whatever the album', () => {
+  it('hangs one in a row on a phone, and portraits side by side', () => {
+    expect(counts(album(3), NARROW)).toEqual([1, 1, 1]);
+    expect(counts([LANDSCAPE, PORTRAIT, PORTRAIT, LANDSCAPE], NARROW)).toEqual([1, 2, 1]);
+  });
+
+  it('leaves no photo alone on a wide screen', () => {
+    for (let count = 2; count <= 60; count++) {
+      expect(Math.min(...counts(album(count), WIDE))).toBeGreaterThan(1);
+    }
+  });
+
+  it('gives a featured photo a row of its own', () => {
+    const items = album(7).map((item, i) => ({ ...item, featured: i === 3 }));
+    for (const hanging of [NARROW, MEDIUM, WIDE]) {
+      expect(composeWall(items, hanging)[3]).toEqual({ share: 1, count: 1 });
+    }
+  });
+
+  it('fills every row with photos of one height, whatever the album', () => {
     const shapes = [1.5, 2 / 3, 1, 1.78, 0.8, 1.5, 1.5, 3];
     for (let count = 0; count <= 50; count++) {
       const mixed = album(count).map((_, i) => ({ ratio: shapes[(i * 7) % shapes.length] }));
-      for (const items of [album(count), album(count, tall), mixed]) {
-        for (const rhythm of [WIDE, NARROW]) {
-          const places = composeWall(items, rhythm);
+      for (const items of [album(count), album(count, PORTRAIT), mixed]) {
+        for (const hanging of [NARROW, MEDIUM, WIDE]) {
+          const places = composeWall(items, hanging);
           expect(places).toHaveLength(count);
-          expect(coverage(places).every((times) => times === 1)).toBe(true);
+
+          let i = 0;
+          for (const row of rows(places)) {
+            const room = hanging.width - (row.length - 1) * hanging.gutter;
+            const heights = row.map(({ share }) => (share * room) / items[i++].ratio);
+            expect(row.reduce((sum, { share }) => sum + share, 0)).toBeCloseTo(1);
+            expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(0.01);
+            expect(row.length).toBeLessThanOrEqual(hanging.most);
+            if (row.length > 1) expect(heights[0]).toBeGreaterThanOrEqual(hanging.low);
+          }
         }
       }
     }
-  });
-
-  it('keeps the order: each photo starts to the right of the one before it, or below it', () => {
-    const places = composeWall(album(30), WIDE);
-    places.slice(1).forEach((place, i) => {
-      const before = places[i];
-      const right = place.column >= before.column + before.columns;
-      const below = place.row >= before.row + before.rows;
-      expect(right || below).toBe(true);
-    });
-  });
-
-  it('leaves no photo alone at the end', () => {
-    for (let count = 2; count <= 60; count++) {
-      const places = composeWall(album(count), WIDE);
-      expect(places.some(({ columns }) => columns === COLUMNS)).toBe(false);
-    }
-  });
-
-  it('gives photos in a row the same height', () => {
-    const items = [1.5, 2 / 3, 1.5, 1].map((ratio) => ({ ratio }));
-    const places = composeWall(items, [4.667]);
-    const heights = places.map(({ columns }, i) => columns / items[i].ratio);
-    expect(Math.max(...heights) / Math.min(...heights)).toBeLessThan(1.03);
-  });
-
-  it('gives a featured photo the full width', () => {
-    const items = album(7).map((item, i) => ({ ...item, featured: i === 3 }));
-    const places = composeWall(items, WIDE);
-    expect(places[3].columns).toBe(COLUMNS);
-    expect(coverage(places).every((times) => times === 1)).toBe(true);
   });
 });

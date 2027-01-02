@@ -1,13 +1,11 @@
 ---
 import type { GetStaticPaths } from 'astro';
-import Chapter from '../../../components/Chapter.astro';
 import Frame from '../../../components/Frame.astro';
 import Base from '../../../layouts/Base.astro';
 import { getAlbums, type Album } from '../../../lib/albums.ts';
-import { formatDate } from '../../../lib/i18n.ts';
 import { getSite } from '../../../lib/site.ts';
 import { albumData } from '../../../lib/structured-data.ts';
-import { composeWall, NARROW, WIDE } from '../../../lib/wall.ts';
+import { composeWall, MEDIUM, NARROW, WIDE } from '../../../lib/wall.ts';
 
 export const getStaticPaths = (async () => {
   const albums = await getAlbums();
@@ -24,29 +22,18 @@ interface Props {
 
 const { album, next } = Astro.props;
 const site = await getSite();
-const { locale, t } = site;
+const { t } = site;
 const { photos } = album;
 
-const items = photos.map((photo) => ({
-  ratio: photo.width / photo.height,
-  featured: photo.featured,
-}));
-const wide = composeWall(items, WIDE);
+const items = photos.map(({ width, height, featured }) => ({ ratio: width / height, featured }));
 const narrow = composeWall(items, NARROW);
-
-/** A short introduction stands under the title. A longer one, or one with links, comes before the photos. */
-const long =
-  album.summary.length > 120 || /<(?:a|h\d|ul|ol|blockquote)\b|<\/p>\s*<p/.test(album.intro);
-const facts = [
-  album.location,
-  album.date && formatDate(album.date, locale, 'month'),
-  t.photos(photos.length),
-].filter(Boolean);
+const medium = composeWall(items, MEDIUM);
+const wide = composeWall(items, WIDE);
 ---
 
 <Base
   title={album.title}
-  description={album.summary || `${album.title}, ${facts.join(', ')}`}
+  description={album.summary || [album.title, ...album.facts].join(', ')}
   preview={(album.cover ?? photos[0])?.preview}
   display={[album.title, next?.title, album.intro.includes('<h') ? album.summary : ''].join('')}
   jsonLd={albumData(site, album)}
@@ -59,27 +46,41 @@ const facts = [
     data-next={t.next}
     data-error={t.loadFailed}
   >
-    <div class="opening">
-      <Chapter album={album} opening first />
-    </div>
-    <div class="photos">
-      {long && <div class="prose" set:html={album.intro} />}
-      {photos.length > 0 ? (
-        <div class="wall">
-          {photos.map((photo, i) => (
-            <Frame photo={photo} index={i} wide={wide[i]} narrow={narrow[i]} eager={i < 3} />
+    <header>
+      <div>
+        <h1>{album.title}</h1>
+        <p class="meta">
+          {album.facts.map((fact) => (
+            <>
+              <span>{fact}</span>{' '}
+            </>
           ))}
-        </div>
-      ) : (
-        <p class="empty">{t.noPhotos}</p>
-      )}
-    </div>
+        </p>
+      </div>
+      {album.intro && <div class="prose" set:html={album.intro} />}
+    </header>
+    {photos.length > 0 ? (
+      <ol role="list">
+        {photos.map((photo, i) => (
+          <Frame
+            photo={photo}
+            index={i}
+            narrow={narrow[i]}
+            medium={medium[i]}
+            wide={wide[i]}
+            eager={i < 3}
+          />
+        ))}
+      </ol>
+    ) : (
+      <p class="empty">{t.noPhotos}</p>
+    )}
   </article>
 
   {next && (
-    <aside aria-label={t.nextAlbum}>
-      <Chapter album={next} label={t.nextAlbum} />
-    </aside>
+    <a class="next" href={next.href}>
+      <span>{t.nextAlbum}</span> <span class="title">{next.title}</span>
+    </a>
   )}
 </Base>
 
@@ -88,52 +89,58 @@ const facts = [
 </script>
 
 <style>
-  /* The photos slide over the opening picture. Their first row shows from the start. */
-  .opening {
-    position: sticky;
-    top: 0;
-    height: calc(100vh - 5rem - var(--header));
-    height: calc(100svh - 5rem - var(--header));
-    min-height: 18rem;
+  article,
+  .next {
+    margin-inline: var(--margin);
   }
-  .photos {
-    position: relative;
-    background: var(--canvas);
-  }
-  .wall {
-    --gap: 0.25rem;
+  header {
     display: grid;
-    grid-template-columns: repeat(120, minmax(0, 1fr));
-    padding: calc(var(--gap) / 2) 0;
+    gap: var(--space-24) var(--gutter);
+    padding-block: var(--space-48) var(--space-32);
   }
-  .prose,
-  .empty {
-    padding: var(--space-64) var(--margin);
+  .meta {
+    margin-top: var(--space-12);
+  }
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gutter);
   }
   .empty {
     color: var(--muted);
   }
-  aside {
-    position: relative;
-    height: 80vh;
-    height: 80svh;
-    min-height: 18rem;
-    margin-top: 4rem;
+  .next {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-24);
+    margin-top: var(--space-96);
+    padding-block: var(--space-24);
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font: var(--type-ui);
+    text-decoration: none;
+    transition: border-color var(--fast) var(--ease);
+  }
+  .next:hover {
+    border-color: var(--line-strong);
+  }
+  .title {
+    color: var(--ink);
+    font: var(--type-title);
   }
 
   @media (min-width: 760px) {
-    .wall {
-      --gap: 0.5rem;
-      padding: calc(var(--gap) / 2);
-    }
-    .prose {
-      margin-inline: auto;
-      padding-block: var(--space-96);
+    header {
+      padding-block: var(--space-64) var(--space-48);
     }
   }
-  @media (prefers-reduced-motion: reduce) {
-    .opening {
-      position: relative;
+  @media (min-width: 1200px) {
+    /* The introduction starts where the second of two photos does. */
+    header {
+      grid-template-columns: 1fr 1fr;
+      align-items: end;
+      padding-block: var(--space-96) var(--space-64);
     }
   }
 </style>

@@ -110,7 +110,7 @@ Photos are sorted by file name, and their camera data is read from the files. If
 
 **Your originals stay with you.** Anyone can download what lies in the bucket, so the Studio scales photos down to 3000 px in your browser before it uploads them, without the place or other details that cameras write into their files. Photos up to that size are uploaded unchanged. `studio.uploadSize` in `gallery.config.ts` sets another size. If you fill the bucket in some other way, choose files you are happy to share.
 
-Cloudflare's free plan includes [5,000 image transformations a month](https://developers.cloudflare.com/images/pricing/). A photo uses up to seven: five sizes, a link preview, and a small copy to measure it. A cover uses two more for phones. That is enough for about 700 photos.
+Cloudflare's free plan includes [5,000 image transformations a month](https://developers.cloudflare.com/images/pricing/). A photo uses up to seven: five sizes, a link preview, and a small copy to measure it. That is enough for about 700 photos.
 
 ### Another image host
 
@@ -118,12 +118,9 @@ Cloudflare's free plan includes [5,000 image transformations a month](https://de
 
 ```ts
 images: {
-  url: (key, { width, height, quality = 85 }) =>
-    `https://img.example.com/${key}?w=${width}&q=${quality}${height ? `&h=${height}&fit=crop` : ''}`,
+  url: (key, { width, quality = 85 }) => `https://img.example.com/${key}?w=${width}&q=${quality}`,
 }
 ```
-
-`height` is only set for covers on a phone, which are cropped to fill the screen.
 
 ## Change the look
 

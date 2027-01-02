@@ -55,11 +55,3 @@ export function shorten(text: string, max = 160): string {
   const space = cut.lastIndexOf(' ');
   return `${space > max * 0.6 ? cut.slice(0, space) : cut}…`;
 }
-
-const SQUARE =
-  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uff60ー]/u;
-
-/** Rough width of a title in ems, to size it so that it fits. Latin letters are about half as wide as kanji. */
-export function typeWidth(title: string): number {
-  return [...title].reduce((width, character) => width + (SQUARE.test(character) ? 1.02 : 0.56), 0);
-}

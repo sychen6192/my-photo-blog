@@ -8,7 +8,6 @@ const en = {
   /** In the menu, where space is short. */
   aboutShort: 'About',
   photos: (n: number) => (n === 1 ? '1 photo' : `${n} photos`),
-  viewPhotos: (n: number) => (n === 1 ? 'View the photo' : `View ${n} photos`),
   nextAlbum: 'Next album',
   photoAlt: (album: string, n: number) => `${album}, photo ${n}`,
   previous: 'Previous photo',
@@ -49,7 +48,6 @@ const ja: Strings = {
   about: 'このサイトについて',
   aboutShort: 'About',
   photos: (n) => `${n}枚`,
-  viewPhotos: (n) => `${n}枚の写真を見る`,
   nextAlbum: '次のアルバム',
   photoAlt: (album, n) => `${album}、${n}枚目の写真`,
   previous: '前の写真',
@@ -88,7 +86,6 @@ const zhTW: Strings = {
   about: '關於',
   aboutShort: '關於',
   photos: (n) => `${n} 張`,
-  viewPhotos: (n) => `看 ${n} 張照片`,
   nextAlbum: '下一本相簿',
   photoAlt: (album, n) => `${album}，第 ${n} 張照片`,
   previous: '上一張',

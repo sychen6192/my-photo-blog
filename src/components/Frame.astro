@@ -1,30 +1,39 @@
 ---
 /** A photo on an album's wall. Opens the viewer, or the photo's own page without JavaScript. */
 import type { Photo } from '../lib/albums.ts';
-import { COLUMNS, type Place } from '../lib/wall.ts';
+import type { Place } from '../lib/wall.ts';
 
 interface Props {
   photo: Photo;
   index: number;
-  /** Place on a wide screen and on a phone. */
-  wide: Place;
+  /** Its place on a phone, a tablet and a wide screen. */
   narrow: Place;
+  medium: Place;
+  wide: Place;
+  /** In view when the page opens. */
   eager?: boolean;
 }
 
-const { photo, index, wide, narrow, eager = false } = Astro.props;
-const ratio = photo.width / photo.height;
-const full = wide.columns === COLUMNS;
-const area = ({ row, column, rows, columns }: Place) =>
-  `${row}/${column}/span ${rows}/span ${columns}`;
-const share = ({ columns }: Place) => `${Math.ceil((100 * columns) / COLUMNS)}vw`;
-const sizes = `(min-width: 760px) ${full ? `min(100vw, ${Math.round(94 * ratio)}vh)` : share(wide)}, ${share(narrow)}`;
+const { photo, index, narrow, medium, wide, eager = false } = Astro.props;
+const ratio = +(photo.width / photo.height).toFixed(4);
+
+/** A hair less than its share, so that rounding never pushes a photo into the next row. */
+const width = ({ share, count }: Place) =>
+  `calc((100% - ${count - 1} * var(--gutter)) * ${+share.toFixed(6)} - 0.02px)`;
+
+/** About the same for the browser's choice of a file, with the margins set in global.css. */
+const room = (wall: string, { share }: Place) =>
+  `min((${wall}) * ${+share.toFixed(3)}, ${Math.round(82 * ratio)}vh)`;
+const sizes = [
+  `(min-width: 1200px) ${room('min(100vw - 8rem, 105rem)', wide)}`,
+  `(min-width: 760px) ${room('100vw - 5rem', medium)}`,
+  room('100vw - 2.5rem', narrow),
+].join(', ');
 ---
 
-<figure
+<li
   id={photo.id}
-  class:list={{ full }}
-  style={`--ratio:${+ratio.toFixed(4)};--wide:${area(wide)};--narrow:${area(narrow)}`}
+  style={`--ratio:${ratio};--narrow:${width(narrow)};--medium:${width(medium)};--wide:${width(wide)}`}
   data-frame={index}
 >
   <a
@@ -44,94 +53,50 @@ const sizes = `(min-width: 760px) ${full ? `min(100vw, ${Math.round(94 * ratio)}
       height={photo.large.height}
       alt={photo.alt}
       loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={index === 0 ? 'high' : undefined}
       decoding="async"
-      data-fade
+      data-fade={eager ? undefined : ''}
     />
-    {(photo.title || photo.exif) && (
-      <span class="label" aria-hidden="true">
-        {photo.title && <span>{photo.title}</span>}
-        {photo.exif && <span class="exposure">{photo.exif}</span>}
-      </span>
-    )}
   </a>
-</figure>
+</li>
 
 <style>
-  figure {
-    grid-area: var(--narrow);
-    min-width: 0;
-    padding: calc(var(--gap) / 2);
+  li {
+    width: var(--narrow);
+    scroll-margin: var(--space-24);
   }
   a {
-    position: relative;
     display: block;
-    overflow: hidden;
-    height: 100%;
-    color: #fff;
-    text-decoration: none;
+    /* A photo never grows past the height of the window. */
+    max-width: calc(82svh * var(--ratio));
+    margin-inline: auto;
+    outline: 1px solid transparent;
+    outline-offset: 3px;
     cursor: zoom-in;
-  }
-  /* Gives the cell the photo's own shape. Neighbours may stretch it by a pixel or two. */
-  a::before {
-    content: '';
-    display: block;
-    padding-top: calc(100% / var(--ratio));
-  }
-  a:focus-visible {
-    outline-offset: -4px;
+    transition: outline-color var(--fast) var(--ease);
   }
   img {
-    position: absolute;
-    inset: 0;
     width: 100%;
-    height: 100%;
+    height: auto;
+    aspect-ratio: var(--ratio);
     object-fit: cover;
   }
-
-  /* The title shows under the pointer. On a phone it waits in the viewer. */
-  .label {
-    display: none;
-  }
   @media (hover: hover) {
-    .label {
-      position: absolute;
-      inset: auto 0 0;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 0 1.5rem;
-      padding: 4rem 1.125rem 0.875rem;
-      background: linear-gradient(to top, rgb(0 0 0 / 0.75), transparent);
-      font: var(--type-ui);
-      opacity: 0;
-      transition: opacity 0.3s;
-    }
-    .exposure {
-      opacity: 0.75;
-      font: var(--type-meta);
-    }
-    img {
-      transition: transform 1.2s var(--ease);
-    }
-    a:is(:hover, :focus-visible) .label {
-      opacity: 1;
+    a:hover {
+      outline-color: var(--line-strong);
     }
   }
-  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    a:hover img {
-      transform: scale(1.025);
-    }
+  a:focus-visible {
+    outline: 2px solid var(--ink);
   }
-
   @media (min-width: 760px) {
-    figure {
-      grid-area: var(--wide);
+    li {
+      width: var(--medium);
     }
-    /* A photo with the full width still fits the window from top to bottom. */
-    .full a {
-      max-width: calc(94vh * var(--ratio));
-      margin-inline: auto;
+  }
+  @media (min-width: 1200px) {
+    li {
+      width: var(--wide);
     }
   }
 </style>

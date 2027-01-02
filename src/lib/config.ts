@@ -11,8 +11,6 @@ export type Theme = 'dark' | 'light';
 export interface ImageRequest {
   /** Width in pixels. Hosts must never enlarge a smaller original. */
   width: number;
-  /** Only set for covers on a phone: crop to this shape, around the centre. */
-  height?: number;
   /** 1 to 100. */
   quality?: number;
   /** `auto` lets the host pick AVIF or WebP for the visitor's browser. */
@@ -123,10 +121,9 @@ export function sanity(
 export function cloudflareImages(baseUrl: string): ImageHost {
   const base = baseUrl.replace(/\/+$/, '');
   return {
-    url(key, { width, height, quality = 85, format = 'auto' }) {
+    url(key, { width, quality = 85, format = 'auto' }) {
       const path = key.split('/').map(encodeURIComponent).join('/');
-      const size = height ? `width=${width},height=${height},fit=crop` : `width=${width}`;
-      return `${base}/cdn-cgi/image/${size},quality=${quality},format=${format}/${path}`;
+      return `${base}/cdn-cgi/image/width=${width},quality=${quality},format=${format}/${path}`;
     },
   };
 }

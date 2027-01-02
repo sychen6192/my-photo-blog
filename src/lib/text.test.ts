@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { photoId, plainText, shorten, titleFromSlug, typeWidth, uniqueIds } from './text.ts';
+import { photoId, plainText, shorten, titleFromSlug, uniqueIds } from './text.ts';
 
 describe('photoId', () => {
   it('uses the file name without folder or extension', () => {
@@ -42,13 +42,5 @@ describe('shorten', () => {
   });
   it('cuts text without spaces at the limit', () => {
     expect(shorten('あ'.repeat(20), 10)).toBe(`${'あ'.repeat(9)}…`);
-  });
-});
-
-describe('typeWidth', () => {
-  it('counts kanji, kana and hangul as square and Latin letters as about half', () => {
-    expect(typeWidth('関西旅行')).toBeCloseTo(4, 0);
-    expect(typeWidth('제주도')).toBeCloseTo(3, 0);
-    expect(typeWidth('Ridge lines')).toBeCloseTo(6, 0);
   });
 });

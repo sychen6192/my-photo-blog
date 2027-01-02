@@ -109,8 +109,9 @@ test.describe('theme', () => {
 });
 
 test.describe('album', () => {
-  test('shows every photo in order and whole', async ({ page }) => {
+  test('hangs every photo whole and in order, in rows that fill the wall', async ({ page }) => {
     await page.goto(ALBUM);
+    const wall = (await page.locator('ol', { has: page.locator('[data-frame]') }).boundingBox())!;
     const photos = await boxes(page.locator('[data-frame] img'));
     expect(photos.map((photo) => photo.alt)).toEqual([
       'First light',
@@ -122,19 +123,29 @@ test.describe('album', () => {
       'After dark',
     ]);
     for (const [i, photo] of photos.entries()) {
-      // Whole: the box has the photo's own shape, give or take a pixel or two.
-      expect(Math.abs(photo.stretch - 1)).toBeLessThan(0.03);
+      expect(photo.stretch).toBeCloseTo(1, 2);
       const before = photos[i - 1];
-      if (before) expect(photo.left >= before.right || photo.top >= before.bottom).toBe(true);
+      const after = photos[i + 1];
+      if (before?.top === photo.top) {
+        expect(photo.height).toBeCloseTo(before.height, 0);
+        expect(photo.left).toBeGreaterThan(before.right);
+        // The last of several in a row.
+        if (after?.top !== photo.top) expect(photo.right).toBeCloseTo(wall.x + wall.width, 0);
+      } else if (before) {
+        expect(photo.top).toBeGreaterThan(before.bottom);
+      }
     }
+  });
+
+  test('keeps a large photo inside the window', async ({ page }) => {
+    await page.goto(ALBUM);
+    await frame(page, '06-last-sun').scrollIntoViewIfNeeded();
+    await expect(frame(page, '06-last-sun').getByRole('link')).toBeInViewport({ ratio: 1 });
   });
 
   test('leads on to the next album', async ({ page }) => {
     await page.goto(ALBUM);
-    await page
-      .getByRole('complementary', { name: 'Next album' })
-      .getByRole('link', { name: 'After hours' })
-      .click();
+    await page.getByRole('link', { name: 'Next album After hours' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('After hours');
   });
 });

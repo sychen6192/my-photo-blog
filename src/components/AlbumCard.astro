@@ -1,8 +1,6 @@
 ---
 /** An album on the home page: its cover in the photo's own shape, and a small label under it. */
 import type { Album } from '../lib/albums.ts';
-import { shortDate } from '../lib/i18n.ts';
-import { getSite } from '../lib/site.ts';
 
 interface Props {
   album: Album;
@@ -16,12 +14,6 @@ interface Props {
 
 const { album, share, eager = false, first = false } = Astro.props;
 const { cover } = album;
-const { t } = await getSite();
-const facts = [
-  album.location,
-  album.date && shortDate(album.date, 'month'),
-  t.photos(album.photos.length),
-].filter(Boolean);
 
 /** The window less the margins and the gap, which are set in global.css and on the home page. */
 const part = share.toFixed(4);
@@ -30,25 +22,26 @@ const sizes = `(min-width: 1200px) calc(min(100vw - 11rem, 102rem) * ${part}), (
 
 <article style={cover && `--ratio:${+(cover.width / cover.height).toFixed(4)}`}>
   {cover && (
-    <img
-      src={cover.src}
-      srcset={cover.srcset}
-      sizes={sizes}
-      width={cover.large.width}
-      height={cover.large.height}
-      alt={cover.alt}
-      loading={eager ? 'eager' : 'lazy'}
-      fetchpriority={first ? 'high' : undefined}
-      decoding="async"
-      style={`background:${cover.color}`}
-      data-fade={eager ? undefined : ''}
-    />
+    <div class="cover" style={`background:${cover.color}`}>
+      <img
+        src={cover.src}
+        srcset={cover.srcset}
+        sizes={sizes}
+        width={cover.large.width}
+        height={cover.large.height}
+        alt={cover.alt}
+        loading={eager ? 'eager' : 'lazy'}
+        fetchpriority={first ? 'high' : undefined}
+        decoding="async"
+        data-fade={eager ? undefined : ''}
+      />
+    </div>
   )}
   <h2>
     <a href={album.href}>{album.title}</a>
   </h2>
   <p class="meta">
-    {facts.map((fact) => (
+    {album.facts.map((fact) => (
       <>
         <span>{fact}</span>{' '}
       </>
@@ -62,14 +55,16 @@ const sizes = `(min-width: 1200px) calc(min(100vw - 11rem, 102rem) * ${part}), (
     /* A cover never grows past the height of the window. */
     max-width: calc(72svh * var(--ratio, 1.5));
   }
+  .cover {
+    outline: 1px solid transparent;
+    outline-offset: 3px;
+    transition: outline-color var(--fast) var(--ease);
+  }
   img {
     width: 100%;
     height: auto;
     aspect-ratio: var(--ratio);
     object-fit: cover;
-    outline: 1px solid transparent;
-    outline-offset: 3px;
-    transition: outline-color var(--fast) var(--ease);
   }
   h2 {
     margin-top: var(--space-12);
@@ -94,7 +89,7 @@ const sizes = `(min-width: 1200px) calc(min(100vw - 11rem, 102rem) * ${part}), (
     margin-top: var(--space-4);
   }
   @media (hover: hover) {
-    article:hover img {
+    article:hover .cover {
       outline-color: var(--line-strong);
     }
   }

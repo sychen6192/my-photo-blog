@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.0.0
 
 A new layout, modelled on [Sam Becker’s photos](https://photos.sambecker.com).
 

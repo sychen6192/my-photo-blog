@@ -134,15 +134,23 @@ const width = typeWidth(album.title);
     position: absolute;
     inset: 0 0 auto;
     z-index: -1;
-    height: min(9rem, 30%);
-    background: linear-gradient(rgb(0 0 0 / 0.55), transparent);
+    height: min(15rem, 45%);
+    /* Dark enough for small text on a white sky, and eased so that the edge does not show. */
+    background: linear-gradient(
+      rgb(0 0 0 / 0.66),
+      rgb(0 0 0 / 0.58) 3rem,
+      rgb(0 0 0 / 0.38) 40%,
+      rgb(0 0 0 / 0.16) 65%,
+      rgb(0 0 0 / 0.04) 85%,
+      transparent
+    );
   }
   /* The header scrolls away, and its shade goes with it. */
   @supports (animation-timeline: scroll()) {
     .first::after {
       animation: clear linear both;
       animation-timeline: scroll(root);
-      animation-range: 0 9rem;
+      animation-range: 0 15rem;
     }
   }
   @keyframes clear {

@@ -56,7 +56,7 @@ Field names are part of the live data. Add fields, do not rename or remove them.
 ## Design rules
 
 - A dark room with a lit screen: the photographs are the only colour and the only light.
-- No filters, rounded corners, shadows or accent colour. Shade lies over a photo only where text stands on it.
+- No filters, rounded corners, shadows or accent colour. Shade lies over a photo only where text stands on it, dark enough for small text (4.5:1) on a white sky.
 - Covers are cropped to fill the screen. Photos in an album are never cropped and keep their order.
 - Titles are set in light Mincho, everything else in Inter and the system's own font. No other typefaces.
 - Every control is at least 44px high and has a visible focus. Motion respects `prefers-reduced-motion`.

@@ -36,18 +36,27 @@ const width = typeWidth(album.title);
   style={`--type-width:${width.toFixed(2)};${albumTransition(album.slug)}`}
 >
   {cover && (
-    <img
-      src={cover.src}
-      srcset={cover.srcset}
-      sizes={`(orientation: portrait) 60vh, max(100vw, ${Math.round(ratio * 100)}vh)`}
-      width={cover.large.width}
-      height={cover.large.height}
-      alt={opening ? '' : cover.alt}
-      loading={first ? 'eager' : 'lazy'}
-      fetchpriority={first ? 'high' : undefined}
-      decoding="async"
-      style={`background:${cover.color}`}
-    />
+    <picture>
+      {album.upright && (
+        <source
+          media="(orientation: portrait) and (max-width: 600px)"
+          srcset={album.upright}
+          sizes="100vw"
+        />
+      )}
+      <img
+        src={cover.src}
+        srcset={cover.srcset}
+        sizes={`max(100vw, ${Math.round(ratio * 100)}vh)`}
+        width={cover.large.width}
+        height={cover.large.height}
+        alt={opening ? '' : cover.alt}
+        loading={first ? 'eager' : 'lazy'}
+        fetchpriority={first ? 'high' : undefined}
+        decoding="async"
+        style={`background:${cover.color}`}
+      />
+    </picture>
   )}
   <div class="text">
     {label && <p class="label">{label}</p>}
@@ -94,6 +103,9 @@ const width = typeWidth(album.title);
     background: #111;
     color: #fff;
     isolation: isolate;
+  }
+  picture {
+    display: contents;
   }
   img {
     position: absolute;

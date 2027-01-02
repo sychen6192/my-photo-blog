@@ -108,7 +108,7 @@ Then open `/admin` on your site:
 
 Visitors see resized copies, but the originals in the bucket open for anyone who knows a file's name, and the numbers cameras give their files are easy to guess. Upload files at a size you are happy to share, or [control access to the originals](https://developers.cloudflare.com/images/optimization/transformations/control-origin-access/).
 
-Cloudflare's free plan includes [5,000 image transformations a month](https://developers.cloudflare.com/images/pricing/). A photo uses up to five, one per size.
+Cloudflare's free plan includes [5,000 image transformations a month](https://developers.cloudflare.com/images/pricing/). A photo uses up to five, one per size, and a cover two more for phones.
 
 ### Another image host
 
@@ -116,10 +116,12 @@ Cloudflare's free plan includes [5,000 image transformations a month](https://de
 
 ```ts
 images: {
-  url: (key, { width, quality = 85 }) =>
-    `https://img.example.com/${key}?w=${width}&q=${quality}`,
+  url: (key, { width, height, quality = 85 }) =>
+    `https://img.example.com/${key}?w=${width}&q=${quality}${height ? `&h=${height}&fit=crop` : ''}`,
 }
 ```
+
+`height` is only set for covers on a phone, which are cropped to fill the screen.
 
 ## Change the look
 

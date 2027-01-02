@@ -108,7 +108,7 @@ flowchart LR
 
 訪客看到的是縮圖，但知道檔名的人可以直接打開 bucket 裡的原圖，而相機的檔名是流水號，很好猜。上傳你願意公開的尺寸就好，或是[限制原圖的存取](https://developers.cloudflare.com/images/optimization/transformations/control-origin-access/)。
 
-Cloudflare 免費方案[每月有 5,000 次圖片轉換](https://developers.cloudflare.com/images/pricing/)。一張照片最多用五次，一種尺寸算一次。
+Cloudflare 免費方案[每月有 5,000 次圖片轉換](https://developers.cloudflare.com/images/pricing/)。一張照片最多用五次，一種尺寸算一次，封面會再多兩次給手機用。
 
 ### 換別的圖片服務
 
@@ -116,10 +116,12 @@ Cloudflare 免費方案[每月有 5,000 次圖片轉換](https://developers.clou
 
 ```ts
 images: {
-  url: (key, { width, quality = 85 }) =>
-    `https://img.example.com/${key}?w=${width}&q=${quality}`,
+  url: (key, { width, height, quality = 85 }) =>
+    `https://img.example.com/${key}?w=${width}&q=${quality}${height ? `&h=${height}&fit=crop` : ''}`,
 }
 ```
+
+只有手機上的封面會帶 `height`，要裁成填滿螢幕的比例。
 
 ## 改外觀
 

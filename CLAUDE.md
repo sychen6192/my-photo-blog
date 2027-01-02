@@ -33,7 +33,7 @@ Publishing in Sanity calls a Cloudflare Deploy Hook on `main`, which rebuilds th
 
 ### Pages
 
-- `/`: albums, newest first (`date`, or else when the album was created). The first six are full-screen `Chapter`s, which stick while the next one slides over them; older ones are `AlbumCard`s
+- `/`: albums, newest first (`date`, or else when the album was created). `pairCovers` (`src/lib/covers.ts`) hangs their covers in pairs at build time, a large one beside a small one
 - `/albums/<slug>/`: the album's `Chapter`, then the photos, then the next album's `Chapter`. `composeWall` (`src/lib/wall.ts`) places the photos in a 120-column grid for wide screens and phones at build time; CSS variables on each `Frame` carry the result
 - `/albums/<slug>/<photo>/`: one page per photo, and the target of every shared link
 - `/rss.xml`, `/robots.txt`: generated
@@ -66,7 +66,7 @@ The bucket is public, so originals must not go there. `src/sanity/lib/prepare.ts
 
 - Two themes: a gallery wall (`light`, the default) and a darkroom (`dark`). The photographs are the only colour. The viewer is dark in both.
 - No filters, rounded corners, shadows or accent colour. Shade lies over a photo only where text stands on it, dark enough for small text (4.5:1) on a white sky.
-- Covers are cropped to fill the screen. Photos in an album are never cropped and keep their order.
+- Photos are never cropped, covers included, and those in an album keep their order. (A `Chapter` on an album page still crops, until step 3 of the redesign.)
 - Titles are set in light Mincho, dates, counts and camera data in DM Mono, everything else in Inter and the system's own font. No other typefaces.
 - Every control is at least 44px high and has a visible focus. Motion respects `prefers-reduced-motion`.
 - Colours, spacing (`--space-*`), type (`font: var(--type-*)`) and easing are variables in `src/styles/global.css`. Use them, and nothing in between. Plain CSS, no framework. Layouts change at 760px and 1200px. Check 390, 768 and 1440px in both themes.

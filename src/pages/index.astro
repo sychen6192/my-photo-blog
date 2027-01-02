@@ -1,25 +1,15 @@
 ---
 import AlbumCard from '../components/AlbumCard.astro';
-import Chapter from '../components/Chapter.astro';
 import Base from '../layouts/Base.astro';
-import { getAlbums, type Album } from '../lib/albums.ts';
+import { getAlbums } from '../lib/albums.ts';
+import { pairCovers } from '../lib/covers.ts';
 import { getSite } from '../lib/site.ts';
 import { websiteData } from '../lib/structured-data.ts';
 
-/** The newest albums fill the screen one after another. Older ones follow as a list. */
-const CHAPTERS = 6;
-
 const albums = await getAlbums();
-const chapters = albums.slice(0, CHAPTERS);
-const older = albums.slice(CHAPTERS);
+const shares = pairCovers(albums.map(({ cover }) => (cover ? cover.width / cover.height : 1.5)));
 const site = await getSite();
 const { t } = site;
-
-const anchor = (album: Album) => `album-${album.slug}`;
-const follower = (i: number) => {
-  const next = chapters[i + 1];
-  return next && { title: next.title, href: `#${encodeURIComponent(anchor(next))}` };
-};
 ---
 
 <Base
@@ -28,71 +18,34 @@ const follower = (i: number) => {
   jsonLd={websiteData(site)}
 >
   <h1 class="visually-hidden">{site.name}</h1>
-  {albums.length === 0 && (
+  {albums.length > 0 ? (
+    <ol role="list">
+      {albums.map((album, i) => (
+        <li style={`--share:${shares[i].toFixed(6)}`}>
+          <AlbumCard album={album} share={shares[i]} eager={i < 2} first={i === 0} />
+        </li>
+      ))}
+    </ol>
+  ) : (
     <div class="empty">
       <h2>{t.noAlbums}</h2>
       <p>{t.noAlbumsText}</p>
     </div>
   )}
-  <ol class="chapters" role="list">
-    {chapters.map((album, i) => (
-      <li id={anchor(album)}>
-        <Chapter album={album} first={i === 0} next={follower(i)} />
-      </li>
-    ))}
-  </ol>
-  {older.length > 0 && (
-    <ol class="older" role="list">
-      {older.map((album) => (
-        <li>
-          <AlbumCard album={album} />
-        </li>
-      ))}
-    </ol>
-  )}
 </Base>
 
 <style>
-  /* Each album stays in place while the next one slides over it. */
-  .chapters > li {
-    position: sticky;
-    top: 0;
-    height: calc(100vh - var(--header));
-    height: calc(100svh - var(--header));
-    min-height: 20rem;
+  ol {
+    --between: var(--space-32);
+    display: flex;
+    flex-wrap: wrap;
+    /* Lines up the titles, and with them the lower edges of the covers. */
+    align-items: baseline;
+    gap: var(--space-48) var(--between);
+    padding: var(--space-24) var(--margin) var(--space-96);
   }
-  @media (prefers-reduced-motion: reduce) {
-    .chapters > li {
-      position: relative;
-    }
-  }
-  /* The first picture settles into place while its title comes up. */
-  @media (prefers-reduced-motion: no-preference) {
-    .chapters :global(.first img) {
-      animation: settle 1.6s var(--ease);
-    }
-    .chapters :global(.first .text) {
-      animation: rise 1s 0.1s var(--ease) backwards;
-    }
-  }
-  @keyframes settle {
-    from {
-      transform: scale(1.06);
-    }
-  }
-  @keyframes rise {
-    from {
-      opacity: 0;
-      transform: translateY(1rem);
-    }
-  }
-
-  .older {
-    position: relative;
-    display: grid;
-    gap: 2.5rem 0.5rem;
-    padding: 4rem 0 2rem;
-    background: var(--canvas);
+  li {
+    width: 100%;
   }
   .empty {
     padding: var(--space-128) var(--margin);
@@ -102,10 +55,28 @@ const follower = (i: number) => {
     color: var(--ink);
   }
   @media (min-width: 760px) {
-    .older {
-      grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
-      gap: 3rem 0.5rem;
-      padding-inline: 0.5rem;
+    ol {
+      row-gap: var(--space-64);
+      padding-top: var(--space-32);
+    }
+    /* A hair less than its share, so that rounding never pushes a cover into the next row. */
+    li {
+      width: calc((100% - var(--between)) * var(--share) - 0.02px);
+    }
+    /* An album left over hangs on the side of the large cover. */
+    li:last-child:nth-child(4n + 3) {
+      margin-left: auto;
+    }
+    /* Covers on the right keep to the margin, also where the window limits their height. */
+    li:is(:nth-child(even), :last-child:nth-child(4n + 3)) > :global(article) {
+      margin-left: auto;
+    }
+  }
+  @media (min-width: 1200px) {
+    ol {
+      --between: var(--space-48);
+      row-gap: var(--space-96);
+      padding-top: var(--space-48);
     }
   }
 </style>

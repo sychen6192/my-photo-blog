@@ -1,6 +1,6 @@
 # 設計規格
 
-> 狀態：進行中。第 1 步完成，每一步確認後才做下一步。
+> 狀態：進行中。第 1、2 步完成，每一步確認後才做下一步。
 
 牆是展場，燈箱是暗房。畫面上最大、最有顏色的永遠是照片，介面只做牆上的說明卡。
 
@@ -109,7 +109,7 @@
 ## 8. 重構順序
 
 1. **Token 和頁首**（完成）：`global.css`、`Base`、`Header`、`Footer`，加入 DM Mono 和切換主題。
-2. **首頁**：`index.astro`，`AlbumCard` 改成不裁切的封面。
+2. **首頁**（完成）：`index.astro`，`AlbumCard` 改成不裁切的封面，`covers.ts` 算出成對的寬度。
 3. **照片牆**：`wall.ts` 和它的測試、`Frame`、相簿頁。刪除 `Chapter` 和手機用的 9:16 封面，每本相簿少用 2 次 Cloudflare 圖片額度。
 4. **燈箱和 EXIF**：`viewer.ts`、`viewer.css`、照片頁、三種語言的字串。示範照片補上 EXIF，測試才涵蓋得到。
 5. **總驗收**：加測 320 和 1920px、鍵盤、減少動態、沒有 JavaScript。更新 `CONTRIBUTING.md`、兩份 README、`docs/home.jpg` 和 `CHANGELOG.md`。`CLAUDE.md` 的規則則隨每一步更新。

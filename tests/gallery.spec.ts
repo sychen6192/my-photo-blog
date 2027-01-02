@@ -1,5 +1,5 @@
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const ALBUM = '/albums/ridge-lines/';
 const FIRST = `${ALBUM}01-first-light/`;
@@ -8,6 +8,20 @@ const SECOND = `${ALBUM}02-valley-fog/`;
 const viewer = (page: Page) => page.locator('.pswp');
 const frame = (page: Page, id: string) => page.locator(`[id="${id}"]`);
 const path = (page: Page) => new URL(page.url()).pathname;
+
+/** Where the photos stand on the page, and how far each is from its own shape (1 is exact). */
+const boxes = (photos: Locator) =>
+  photos.evaluateAll(async (images) => {
+    const found = [];
+    for (const image of images as HTMLImageElement[]) {
+      image.loading = 'eager';
+      await image.decode();
+      const { left, right, top, bottom, width, height } = image.getBoundingClientRect();
+      const stretch = width / height / (image.naturalWidth / image.naturalHeight);
+      found.push({ alt: image.alt, left, right, top, bottom, height, stretch });
+    }
+    return found;
+  });
 
 test.describe('home', () => {
   test('lists the albums, newest first', async ({ page }) => {
@@ -25,13 +39,23 @@ test.describe('home', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('After hours');
   });
 
-  test('moves on to the next album', async ({ page }) => {
+  test('hangs whole covers in pairs, or one under the other on a phone', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('link', { name: 'Still water', exact: true })).not.toBeInViewport();
-    await page.getByRole('link', { name: 'Next album: After hours' }).click();
-    await expect(page.locator('[id="album-after-hours"]')).toBeInViewport({ ratio: 0.99 });
-    await page.getByRole('link', { name: 'Next album: Still water' }).click();
-    await expect(page.locator('[id="album-still-water"]')).toBeInViewport({ ratio: 0.99 });
+    const [first, second, third] = await boxes(page.locator('article img'));
+    for (const cover of [first, second, third]) expect(cover.stretch).toBeCloseTo(1, 2);
+
+    if (page.viewportSize()!.width >= 760) {
+      expect(second.bottom).toBeCloseTo(first.bottom, 0);
+      expect(second.height / first.height).toBeCloseTo(5 / 7, 2);
+      expect(second.left).toBeGreaterThan(first.right);
+      // Left over, so it hangs on the side of the large cover in its row.
+      expect(third.top).toBeGreaterThan(first.bottom);
+      expect(third.right).toBeCloseTo(second.right, 0);
+    } else {
+      expect(second.top).toBeGreaterThan(first.bottom);
+      expect(third.top).toBeGreaterThan(second.bottom);
+      expect([second.left, third.left]).toEqual([first.left, first.left]);
+    }
   });
 });
 
@@ -87,24 +111,7 @@ test.describe('theme', () => {
 test.describe('album', () => {
   test('shows every photo in order and whole', async ({ page }) => {
     await page.goto(ALBUM);
-    const photos = await page.locator('[data-frame] img').evaluateAll(async (images) => {
-      const boxes = [];
-      for (const image of images as HTMLImageElement[]) {
-        image.loading = 'eager';
-        await image.decode();
-        const { left, right, top, bottom, width, height } = image.getBoundingClientRect();
-        boxes.push({
-          alt: image.alt,
-          left,
-          right,
-          top,
-          bottom,
-          stretch: width / height / (image.naturalWidth / image.naturalHeight),
-        });
-      }
-      return boxes;
-    });
-
+    const photos = await boxes(page.locator('[data-frame] img'));
     expect(photos.map((photo) => photo.alt)).toEqual([
       'First light',
       'Fog in the valley',
@@ -120,19 +127,6 @@ test.describe('album', () => {
       const before = photos[i - 1];
       if (before) expect(photo.left >= before.right || photo.top >= before.bottom).toBe(true);
     }
-  });
-
-  test('does not move while photos load', async ({ page }) => {
-    await page.addInitScript(() => {
-      (window as any).shift = 0;
-      new PerformanceObserver((list) => {
-        for (const entry of list.getEntries() as any[]) {
-          if (!entry.hadRecentInput) (window as any).shift += entry.value;
-        }
-      }).observe({ type: 'layout-shift', buffered: true });
-    });
-    await page.goto(ALBUM, { waitUntil: 'networkidle' });
-    expect(await page.evaluate(() => (window as any).shift)).toBeLessThan(0.02);
   });
 
   test('leads on to the next album', async ({ page }) => {
@@ -215,6 +209,21 @@ test.describe('photo page', () => {
     );
   });
 });
+
+for (const address of ['/', ALBUM]) {
+  test(`${address} does not move while photos load`, async ({ page }) => {
+    await page.addInitScript(() => {
+      (window as any).shift = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries() as any[]) {
+          if (!entry.hadRecentInput) (window as any).shift += entry.value;
+        }
+      }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto(address, { waitUntil: 'networkidle' });
+    expect(await page.evaluate(() => (window as any).shift)).toBeLessThan(0.02);
+  });
+}
 
 test('every photo can be reached without JavaScript', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL });

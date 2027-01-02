@@ -101,6 +101,14 @@
   }
 }
 
+/* Every transition takes its time from these two, so this switches them all off. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fast: 0s;
+    --base: 0s;
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -209,6 +217,16 @@ button {
   white-space: nowrap;
 }
 
+/* The small print of a wall label: places, dates, counts and camera data. */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-16);
+  color: var(--muted);
+  font: var(--type-meta);
+  font-variant-numeric: tabular-nums;
+}
+
 /* Running text, on the About page and in long introductions. */
 .prose {
   max-width: 36em;
@@ -226,9 +244,6 @@ button {
 
 /* One page or theme fades into the next. */
 @media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
   @view-transition {
     navigation: auto;
   }

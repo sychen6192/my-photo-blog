@@ -139,6 +139,12 @@ export function formatDate(iso: string, locale: Locale, style: 'month' | 'day'):
   }).format(date);
 }
 
+/** `2026.12` or `2026.12.23`, alike in every language. For the small print beside photos. */
+export function shortDate(iso: string, style: 'month' | 'day'): string {
+  const [date] = /^\d{4}(-\d\d){0,2}/.exec(iso) ?? [''];
+  return date.slice(0, style === 'day' ? 10 : 7).replaceAll('-', '.');
+}
+
 /** Open Graph wants `ja_JP`, not `ja`. */
 export function openGraphLocale(locale: Locale): string {
   return { en: 'en_US', ja: 'ja_JP', 'zh-TW': 'zh_TW' }[locale];

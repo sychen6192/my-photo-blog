@@ -17,6 +17,14 @@ interface Props {
 const { photo, index, narrow, medium, wide, eager = false } = Astro.props;
 const ratio = +(photo.width / photo.height).toFixed(4);
 
+/** For the label in the viewer: what the photo was taken with, then how and when. */
+const camera = [
+  [photo.camera, photo.lens],
+  [...photo.exposure, photo.day],
+]
+  .map((line) => line.filter(Boolean))
+  .filter((line) => line.length);
+
 /** A hair less than its share, so that rounding never pushes a photo into the next row. */
 const width = ({ share, count }: Place) =>
   `calc((100% - ${count - 1} * var(--gutter)) * ${+share.toFixed(6)} - 0.02px)`;
@@ -42,8 +50,7 @@ const sizes = [
     data-pswp-src={photo.large.src}
     data-pswp-width={photo.large.width}
     data-pswp-height={photo.large.height}
-    data-exif={photo.exif}
-    data-lens={photo.lens}
+    data-camera={camera.length ? JSON.stringify(camera) : undefined}
   >
     <img
       src={photo.src}

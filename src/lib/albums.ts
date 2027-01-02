@@ -3,6 +3,7 @@ import { getImage } from 'astro:assets';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import gallery from '#gallery';
 import type { ImageRequest } from './config.ts';
+import { exposure } from './exif.ts';
 import { shortDate } from './i18n.ts';
 import { SMALL } from './inspect.ts';
 import { getSite } from './site.ts';
@@ -11,8 +12,12 @@ import { plainText } from './text.ts';
 type AlbumData = CollectionEntry<'albums'>['data'];
 type PhotoData = AlbumData['photos'][number];
 
-export interface Photo extends Omit<PhotoData, 'file' | 'key' | 'alt'> {
+export interface Photo extends Omit<PhotoData, 'file' | 'key' | 'alt' | 'exif'> {
   alt: string;
+  /** Focal length, aperture, shutter speed and ISO, ready to display. */
+  exposure: string[];
+  /** The day it was taken, like `2026.12.23`. */
+  day?: string;
   /** Page of this photo. */
   href: string;
   src: string;
@@ -55,8 +60,9 @@ async function copy(photo: PhotoData, { width, format = 'auto' }: ImageRequest):
 }
 
 async function resolvePhoto(photo: PhotoData, slug: string, fallbackAlt: string): Promise<Photo> {
-  const { file, key: _key, alt, ...rest } = photo;
-  const { width, height } = photo;
+  const { file, key: _key, alt, exif: _exif, ...rest } = photo;
+  const { width, height, takenAt } = photo;
+  const { t } = await getSite();
   // Without a stored size, a hosted photo was measured on a small copy and its
   // original is larger. Hosts never enlarge, so asking for more is harmless.
   const limit = width > SMALL ? width : Infinity;
@@ -72,6 +78,8 @@ async function resolvePhoto(photo: PhotoData, slug: string, fallbackAlt: string)
   return {
     ...rest,
     alt: alt || photo.title || fallbackAlt,
+    exposure: exposure(photo, t.equivalent),
+    day: takenAt && shortDate(takenAt, 'day'),
     href: `/albums/${encodeURIComponent(slug)}/${encodeURIComponent(photo.id)}/`,
     src: copies[Math.min(1, copies.length - 1)],
     srcset: resizable ? copies.map((src, i) => `${src} ${widths[i]}w`).join(', ') : undefined,

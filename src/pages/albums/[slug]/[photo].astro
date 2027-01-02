@@ -3,7 +3,6 @@ import type { GetStaticPaths } from 'astro';
 import gallery from '#gallery';
 import Base from '../../../layouts/Base.astro';
 import { getAlbums, type Album } from '../../../lib/albums.ts';
-import { formatDate } from '../../../lib/i18n.ts';
 import { getSite } from '../../../lib/site.ts';
 import { photoData } from '../../../lib/structured-data.ts';
 
@@ -24,7 +23,7 @@ interface Props {
 
 const { album, index } = Astro.props;
 const site = await getSite();
-const { locale, t } = site;
+const { t } = site;
 const photo = album.photos[index];
 const previous = album.photos[index - 1];
 const next = album.photos[index + 1];
@@ -32,13 +31,14 @@ const ratio = photo.width / photo.height;
 const place = `${index + 1} / ${album.photos.length}`;
 const heading = photo.title ?? t.photoAlt(album.title, index + 1);
 
+/** In the same order as in the viewer. */
 const details = [
-  [t.exposure, photo.exif],
-  [t.camera, photo.camera],
-  [t.lens, photo.lens],
-  [t.taken, photo.takenAt && formatDate(photo.takenAt, locale, 'day')],
-  [t.place, album.location],
-].filter((entry): entry is [string, string] => Boolean(entry[1]));
+  { name: t.camera, values: [photo.camera] },
+  { name: t.lens, values: [photo.lens] },
+  { name: t.exposure, values: photo.exposure },
+  { name: t.taken, values: [photo.day] },
+  { name: t.place, values: [album.location] },
+].filter(({ values }) => values.some(Boolean));
 
 const request = site.request
   ?.replaceAll('{title}', encodeURIComponent(heading))
@@ -47,7 +47,7 @@ const request = site.request
 
 <Base
   title={photo.title ? `${photo.title}, ${album.title}` : heading}
-  description={[photo.alt, album.title, photo.exif]
+  description={[photo.alt, album.title, ...photo.exposure]
     .filter((part, i, all) => part && all.indexOf(part) === i)
     .join(', ')}
   preview={photo.preview}
@@ -81,10 +81,16 @@ const request = site.request
         </p>
       </div>
       <dl>
-        {details.map(([name, value]) => (
+        {details.map(({ name, values }) => (
           <div>
             <dt>{name}</dt>
-            <dd>{value}</dd>
+            <dd class="meta">
+              {values.map((value) => (
+                <>
+                  <span>{value}</span>{' '}
+                </>
+              ))}
+            </dd>
           </div>
         ))}
       </dl>
@@ -174,29 +180,29 @@ const request = site.request
     font: var(--type-ui);
   }
   h1 {
-    margin-bottom: var(--space-8);
     font: var(--type-title);
   }
   dl {
     display: grid;
     gap: var(--space-8);
+    font: var(--type-meta);
   }
   dl div {
     display: grid;
-    grid-template-columns: 6rem 1fr;
+    grid-template-columns: var(--space-96) 1fr;
   }
   dt {
     color: var(--muted);
   }
   dd {
-    font-variant-numeric: tabular-nums;
+    color: var(--ink);
   }
   .actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0 var(--space-24);
   }
-  .actions :is(a, button) {
+  .label :is(a, button) {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
@@ -206,7 +212,7 @@ const request = site.request
     text-decoration-thickness: 1px;
     text-underline-offset: 0.35em;
   }
-  .actions :is(a, button):hover {
+  .label :is(a, button):hover {
     text-decoration-color: currentColor;
   }
   .actions [hidden] {
@@ -216,18 +222,31 @@ const request = site.request
   @media (min-width: 760px) {
     /* The photo is as large as the window allows with its title still in view. */
     .stage {
-      width: min(100%, max(20rem, 100vh - 14rem) * var(--ratio));
       width: min(100%, max(20rem, 100svh - 14rem) * var(--ratio));
       margin-inline: auto;
     }
     .label {
-      grid-template-columns: minmax(0, 1fr) auto auto;
+      grid-template-columns: minmax(0, 1fr) auto;
       align-items: start;
-      gap: var(--space-32) clamp(var(--space-32), 6vw, var(--space-96));
+      gap: 0 var(--space-48);
+      padding-top: var(--space-32);
+    }
+    /* Beside the title and the links below it. */
+    dl {
+      grid-row: span 2;
+    }
+  }
+  @media (min-width: 1200px) {
+    .label {
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: var(--space-96);
+    }
+    dl {
+      grid-row: auto;
     }
     .actions {
       display: grid;
-      margin-top: -0.625rem;
+      margin-top: calc(-1 * var(--space-12));
     }
   }
 </style>

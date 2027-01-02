@@ -10,15 +10,66 @@ import '../styles/viewer.css';
 
 /** Thin line icons, to match the text beside them. */
 const icon = (path: string) =>
-  `<svg aria-hidden="true" class="pswp__icn" viewBox="0 0 32 32" width="32" height="32"><path d="${path}"/></svg>`;
-const ARROW = 'M19 7l-9 9 9 9';
+  `<svg aria-hidden="true" class="pswp__icn" viewBox="0 0 24 24" width="24" height="24"><path d="${path}"/></svg>`;
+const ARROW = icon('M15 4l-8 8 8 8');
+const CLOSE = icon('M5 5l14 14M19 5L5 19');
+const INFO = icon('M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 10.75v5.75M12 7.5v1.4');
+
+const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** Milliseconds for a transition, and none for visitors who prefer stillness. */
+const time = (ms: number) => (still ? 0 : ms);
+function play(element: Element | undefined, keyframes: PropertyIndexedKeyframes) {
+  if (!still) element?.animate(keyframes, { duration: 180, easing: EASE });
+}
+
+/** Whether the camera data is open. That lasts as long as the tab. */
+const STORED = 'gallery-camera-data';
+let dataOpen = false;
+try {
+  dataOpen = sessionStorage.getItem(STORED) === 'open';
+} catch {
+  // Without storage it lasts until the next page.
+}
 
 const album = document.querySelector<HTMLElement>('[data-viewer]');
 const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-frame] > a')];
 
+const caption = (link: HTMLAnchorElement) => link.querySelector('img')?.alt ?? '';
+
+/** The label of a photo: its caption, and a place for the camera data. */
+function addLabel(parent: Element): HTMLElement {
+  const label = document.createElement('div');
+  label.className = 'pswp__label pswp__hide-on-close';
+  label.append(document.createElement('p'), document.createElement('div'));
+  parent.append(label);
+  return label;
+}
+
+function write(label: HTMLElement, link: HTMLAnchorElement) {
+  const [title, data] = label.children;
+  title.textContent = caption(link);
+  const lines: string[][] = dataOpen ? JSON.parse(link.dataset.camera ?? '[]') : [];
+  data.replaceChildren(
+    ...lines.map((values) => {
+      const line = document.createElement('p');
+      line.className = 'meta';
+      for (const value of values) {
+        const item = document.createElement('span');
+        item.textContent = value;
+        line.append(item, ' ');
+      }
+      return line;
+    }),
+  );
+}
+
 if (album && links.length) {
   const albumTitle = document.title;
   const text = album.dataset;
+  const mouse = matchMedia('(hover: hover)').matches;
+  /** Nobody sees this label. It tells how much room the one of each photo takes. */
+  const ruler = addLabel(album);
 
   const lightbox = new PhotoSwipeLightbox({
     gallery: album,
@@ -26,24 +77,45 @@ if (album && links.length) {
     pswpModule: () => import('photoswipe'),
     bgOpacity: 1,
     loop: false,
+    preload: [1, 1],
     wheelToZoom: true,
     returnFocus: false,
-    showHideAnimationType: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'none' : 'zoom',
-    arrowPrevSVG: icon(ARROW),
-    arrowNextSVG: icon(ARROW), // PhotoSwipe mirrors this one
-    closeSVG: icon('M9 9l14 14M23 9L9 23'),
-    zoomSVG: icon(
-      'M14.5 21a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM19.2 19.2L24 24M11.5 14.5h6M14.5 11.5v6',
-    ),
+    imageClickAction: 'zoom',
+    tapAction: (_point, { target }) => {
+      const { pswp } = lightbox;
+      if (target instanceof Element && target.matches('.pswp__img'))
+        pswp?.element?.classList.toggle('pswp--ui-visible');
+      else pswp?.close();
+    },
+    showHideAnimationType: 'fade',
+    showAnimationDuration: 0, // PhotoSwipe's own starts late, so `beforeOpen` brings another
+    hideAnimationDuration: time(150),
+    zoomAnimationDuration: time(180),
+    easing: EASE,
+    zoom: false,
+    arrowPrevSVG: ARROW,
+    arrowNextSVG: ARROW, // PhotoSwipe mirrors this one
+    closeSVG: CLOSE,
     closeTitle: text.close,
-    zoomTitle: text.zoom,
     arrowPrevTitle: text.previous,
     arrowNextTitle: text.next,
     errorMsg: text.error,
-    paddingFn: ({ x }) =>
-      x >= 760
-        ? { top: 64, right: 80, bottom: 64, left: 80 }
-        : { top: 60, right: 0, bottom: 88, left: 0 },
+    paddingFn: ({ x, y }, _photo, index) => {
+      write(ruler, links[index]);
+      // On a phone held sideways the label stands beside the photo, and below it otherwise.
+      if (y < 500) {
+        const side = ruler.offsetWidth + 16;
+        return { top: 16, right: side, bottom: 16, left: side };
+      }
+      // Arrows need some room, which a phone does without.
+      const side = x >= 1200 ? 96 : x >= 760 || mouse ? 40 : 0;
+      return {
+        top: x >= 760 ? 72 : 56,
+        right: side,
+        bottom: ruler.offsetHeight + 16,
+        left: side,
+      };
+    },
   });
 
   // The page already holds the addresses of every size.
@@ -52,25 +124,72 @@ if (album && links.length) {
     srcset: element.querySelector('img')?.srcset,
   }));
 
-  lightbox.on('uiRegister', () => {
-    lightbox.pswp?.element?.setAttribute('aria-modal', 'true');
-    lightbox.pswp?.element?.setAttribute('aria-label', albumTitle);
-    lightbox.pswp?.ui?.registerElement({
-      name: 'label',
-      appendTo: 'root',
-      onInit: (label, pswp) => {
-        const caption = document.createElement('p');
-        const info = document.createElement('p');
-        caption.setAttribute('aria-live', 'polite');
-        label.append(caption, info);
+  // Until a photo is there its average colour holds the place, as it does on the page.
+  lightbox.on('slideInit', ({ slide }) => {
+    const { background } = links[slide.index].style;
+    slide.container.style.setProperty('--pswp-placeholder-bg', background);
+  });
 
-        pswp.on('change', () => {
-          const link = links[pswp.currIndex];
-          const { exif, lens } = link.dataset;
-          caption.textContent = link.querySelector('img')?.alt ?? '';
-          info.textContent = [exif, lens].filter(Boolean).join(', ');
-        });
+  lightbox.on('uiRegister', () => {
+    const { pswp } = lightbox;
+    if (!pswp?.element || !pswp.ui) return;
+    const { element } = pswp;
+    element.setAttribute('aria-modal', 'true');
+    element.setAttribute('aria-label', albumTitle);
+    // Chrome keeps an unseen scroll going after a swipe, and the next tap would only stop that.
+    element.addEventListener('touchmove', (event) => event.preventDefault(), { passive: false });
+
+    const label = addLabel(element);
+    label.setAttribute('aria-live', 'polite');
+    const show = () => write(label, links[pswp.currIndex]);
+    pswp.on('change', show);
+
+    // A photo that is zoomed in takes the whole window, so the controls leave until it is back.
+    let zoomed = false;
+    const makeRoom = (zoom: number) => {
+      const closer = zoom > (pswp.currSlide?.zoomLevels.initial ?? zoom) * 1.01;
+      if (closer !== zoomed) element.classList.toggle('pswp--ui-visible', !closer);
+      zoomed = closer;
+    };
+    pswp.on('beforeZoomTo', ({ destZoomLevel }) => makeRoom(destZoomLevel));
+    pswp.on('zoomPanUpdate', ({ slide }) => makeRoom(slide.currZoomLevel));
+
+    if (!links.some((link) => link.dataset.camera)) return;
+    let button: HTMLElement | undefined;
+    const toggle = () => {
+      // Asked for while the controls are away, the data comes up and brings them along.
+      dataOpen = !dataOpen || !element.classList.contains('pswp--ui-visible');
+      try {
+        sessionStorage.setItem(STORED, dataOpen ? 'open' : 'closed');
+      } catch {
+        // See above.
+      }
+      element.classList.add('pswp--ui-visible');
+      button?.setAttribute('aria-expanded', String(dataOpen));
+      show();
+      const top = () => pswp.currSlide?.pan.y ?? 0;
+      const before = top();
+      pswp.updateSize(true);
+      if (zoomed) pswp.toggleZoom();
+      else play(pswp.container, { translate: [`0 ${before - top()}px`, '0 0'] });
+    };
+    pswp.ui.registerElement({
+      name: 'info',
+      order: 15,
+      isButton: true,
+      title: `${text.cameraData} (I)`,
+      ariaLabel: text.cameraData,
+      html: INFO,
+      onInit: (created) => {
+        button = created;
+        button.setAttribute('aria-expanded', String(dataOpen));
       },
+      onClick: toggle,
+    });
+    pswp.on('keydown', ({ originalEvent: event }) => {
+      if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
+      // The place on the keyboard counts too, for when a Chinese or Japanese input method is on.
+      if (event.key === 'i' || event.code === 'KeyI') toggle();
     });
   });
 
@@ -79,7 +198,28 @@ if (album && links.length) {
     const entry = [{ viewer: true }, '', link.href] as const;
     if (history.state?.viewer) history.replaceState(...entry);
     else history.pushState(...entry);
-    document.title = `${link.querySelector('img')?.alt}, ${albumTitle}`;
+    document.title = `${caption(link)}, ${albumTitle}`;
+  };
+
+  /** Photos grow by a hair as they appear. */
+  const animate = (pswp: PhotoSwipe) => {
+    pswp.on('openingAnimationStart', () => {
+      play(pswp.element, { opacity: [0, 1] });
+      play(pswp.container, { scale: [0.985, 1] });
+    });
+
+    // Keys and arrows fade the next photo in, while a swipe has already brought it along.
+    const goTo = pswp.goTo.bind(pswp);
+    let last = 0;
+    pswp.goTo = (index) => {
+      const before = pswp.currIndex;
+      goTo(index);
+      if (pswp.currIndex === before) return;
+      // Without this, photos would flicker as long as a key is held down.
+      const calm = performance.now() - last > 180;
+      if (calm) play(pswp.container, { opacity: [0, 1], scale: [0.985, 1] });
+      last = performance.now();
+    };
   };
 
   lightbox.on('beforeOpen', () => {
@@ -87,6 +227,7 @@ if (album && links.length) {
     if (!pswp) return;
     // Closing scrolls to the photo that was on screen; the browser must not undo that.
     history.scrollRestoration = 'manual';
+    animate(pswp);
     pswp.on('change', () => follow(pswp));
     pswp.on('close', () => {
       links[pswp.currIndex].scrollIntoView({ block: 'nearest', behavior: 'instant' });
@@ -103,9 +244,7 @@ if (album && links.length) {
     const { pswp } = lightbox;
     const index = links.findIndex((link) => link.href === location.href);
     if (!history.state?.viewer) {
-      // PhotoSwipe ignores close() while it is still opening.
-      if (pswp?.opener.isOpening) pswp.on('openingAnimationEnd', () => pswp.close());
-      else pswp?.close();
+      pswp?.close();
     } else if (pswp) {
       pswp.goTo(index);
     } else if (index >= 0) {

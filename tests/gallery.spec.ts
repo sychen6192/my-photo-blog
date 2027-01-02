@@ -6,6 +6,9 @@ const FIRST = `${ALBUM}01-first-light/`;
 const SECOND = `${ALBUM}02-valley-fog/`;
 
 const viewer = (page: Page) => page.locator('.pswp');
+const label = (page: Page) => viewer(page).locator('.pswp__label');
+const controls = (page: Page) => page.locator('.pswp--ui-visible');
+const cameraData = (page: Page) => viewer(page).getByRole('button', { name: 'Camera data' });
 const frame = (page: Page, id: string) => page.locator(`[id="${id}"]`);
 const path = (page: Page) => new URL(page.url()).pathname;
 
@@ -22,6 +25,42 @@ const boxes = (photos: Locator) =>
     }
     return found;
   });
+
+/** The words and icons of the viewer that stand on the photo, or closer to it than 16px. */
+const tooClose = (page: Page) =>
+  viewer(page).evaluate((root) => {
+    const photo = root.querySelector('[aria-hidden="false"] .pswp__img')!.getBoundingClientRect();
+    const parts = root.querySelectorAll('.pswp__counter, .pswp__label p, button path');
+    const text = document.createRange();
+    return [...parts]
+      .filter((part) => part.checkVisibility({ visibilityProperty: true }))
+      .filter((part) => {
+        text.selectNodeContents(part);
+        const box = (part.matches('path') ? part : text).getBoundingClientRect();
+        const across = Math.max(photo.left - box.right, box.left - photo.right);
+        const down = Math.max(photo.top - box.bottom, box.top - photo.bottom);
+        return Math.max(across, down) < 15.5;
+      })
+      .map((part) => part.textContent || part.closest('button')!.title);
+  });
+
+type Point = [x: number, y: number];
+
+/** Moves a finger across the screen, which Playwright has no call for. */
+async function swipe(page: Page, from: Point, to: Point) {
+  const session = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: Point[]) =>
+    session.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: points.map(([x, y]) => ({ x, y })),
+    });
+  await touch('touchStart', from);
+  for (let i = 1; i <= 8; i++) {
+    const at = (axis: 0 | 1) => from[axis] + ((to[axis] - from[axis]) * i) / 8;
+    await touch('touchMove', [at(0), at(1)]);
+  }
+  await touch('touchEnd');
+}
 
 test.describe('home', () => {
   test('lists the albums, newest first', async ({ page }) => {
@@ -159,7 +198,7 @@ test.describe('viewer', () => {
 
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => path(page)).toBe(SECOND);
-    await expect(page.locator('.pswp__label')).toContainText('Fog in the valley');
+    await expect(label(page)).toHaveText('Fog in the valley');
 
     await page.keyboard.press('Escape');
     await expect(viewer(page)).toHaveCount(0);
@@ -180,6 +219,108 @@ test.describe('viewer', () => {
     await expect(viewer(page)).toBeVisible();
     expect(path(page)).toBe(FIRST);
   });
+
+  test('tells how photos were taken, for as long as someone wants to know', async ({ page }) => {
+    await page.goto(ALBUM);
+    await page.getByRole('link', { name: 'First light' }).click();
+    await expect(cameraData(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(label(page)).toHaveText('First light');
+
+    await page.keyboard.press('i');
+    await expect(cameraData(page)).toHaveAttribute('aria-expanded', 'true');
+    await expect(label(page).locator('p')).toHaveText([
+      'First light',
+      'FUJIFILM X-T50 XF16-55mmF2.8 R LM WR II',
+      '53mm equiv. f/8 1/60s ISO 200 2026.11.07',
+    ]);
+    await page.keyboard.press('ArrowRight');
+    await expect(label(page)).toContainText('83mm equiv. f/5.6 1/125s ISO 400');
+
+    await page.keyboard.press('Escape');
+    await expect(viewer(page)).toHaveCount(0);
+    await page.getByRole('link', { name: 'Noon haze' }).click();
+    await expect(label(page)).toContainText('35mm equiv. f/8 1/500s ISO 125');
+
+    await cameraData(page).click();
+    await expect(cameraData(page)).toHaveAttribute('aria-expanded', 'false');
+    await expect(label(page)).toHaveText('Noon haze');
+  });
+
+  test('offers no camera data when the files have none', async ({ page }) => {
+    await page.goto('/albums/still-water/');
+    await page.locator('[data-frame] > a').first().click();
+    await expect(controls(page)).toBeVisible();
+    await expect(cameraData(page)).toHaveCount(0);
+  });
+
+  test('keeps the photo clear, and its controls large enough for a finger', async ({ page }) => {
+    await page.goto(ALBUM);
+    await page.getByRole('link', { name: 'First light' }).click();
+    await expect(controls(page)).toBeVisible();
+    await page.keyboard.press('i');
+    await expect(label(page)).toContainText('ISO');
+
+    for (const { size, key } of [
+      { size: page.viewportSize()!, key: 'ArrowRight' },
+      { size: { width: 320, height: 568 }, key: 'ArrowLeft' },
+      // A phone held sideways, where the label stands beside the photo.
+      { size: { width: 844, height: 390 }, key: 'ArrowRight' },
+    ]) {
+      await page.setViewportSize(size);
+      // Four photos: wide, tall, wide and very wide.
+      for (let i = 0; i < 4; i++) {
+        if (i) await page.keyboard.press(key);
+        await expect.poll(() => tooClose(page)).toEqual([]);
+      }
+      for (const control of await viewer(page).getByRole('button').all()) {
+        const { width, height } = (await control.boundingBox())!;
+        expect(Math.min(width, height)).toBeGreaterThanOrEqual(44);
+      }
+    }
+  });
+
+  test('gives a photo the whole window while it is zoomed in', async ({ page, isMobile }) => {
+    await page.goto(ALBUM);
+    await page.getByRole('link', { name: 'First light' }).click();
+    await expect(controls(page)).toBeVisible();
+    const { width, height } = page.viewportSize()!;
+    const zoom = async () => {
+      if (!isMobile) return page.mouse.click(width / 2, height / 2);
+      await page.touchscreen.tap(width / 2, height / 2);
+      await page.touchscreen.tap(width / 2, height / 2);
+    };
+    await zoom();
+    await expect(controls(page)).toHaveCount(0);
+    await zoom();
+    await expect(controls(page)).toBeVisible();
+  });
+
+  test('can be used with a finger', async ({ page, isMobile }) => {
+    test.skip(!isMobile, 'for touch screens');
+    await page.goto(ALBUM);
+    await page.getByRole('link', { name: 'First light' }).tap();
+    await expect(controls(page)).toBeVisible();
+    const { width, height } = page.viewportSize()!;
+
+    await swipe(page, [width * 0.9, height / 2], [width * 0.1, height / 2]);
+    await expect(label(page)).toHaveText('Fog in the valley');
+
+    // A tap on the photo leaves it alone on the screen, and another brings the controls back.
+    await page.touchscreen.tap(width / 2, height / 2);
+    await expect(controls(page)).toHaveCount(0);
+    await page.touchscreen.tap(width / 2, height / 2);
+    await expect(controls(page)).toBeVisible();
+
+    await swipe(page, [width / 2, height * 0.3], [width / 2, height * 0.8]);
+    await expect(viewer(page)).toHaveCount(0);
+    expect(path(page)).toBe(ALBUM);
+
+    // Chrome would take a tap right after a swipe for the end of a scroll.
+    await page.getByRole('link', { name: 'Fog in the valley' }).tap();
+    await expect(controls(page)).toBeVisible();
+    await page.touchscreen.tap(width / 2, 80);
+    await expect(viewer(page)).toHaveCount(0);
+  });
 });
 
 test.describe('photo page', () => {
@@ -190,6 +331,18 @@ test.describe('photo page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fog in the valley');
     await page.keyboard.press('ArrowLeft');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('First light');
+  });
+
+  test('tells how the photo was taken', async ({ page }) => {
+    await page.goto(FIRST);
+    await expect(page.locator('dt')).toHaveText(['Camera', 'Lens', 'Exposure', 'Taken', 'Place']);
+    await expect(page.locator('dd')).toHaveText([
+      'FUJIFILM X-T50',
+      'XF16-55mmF2.8 R LM WR II',
+      '53mm equiv. f/8 1/60s ISO 200',
+      '2026.11.07',
+      'The long way round',
+    ]);
   });
 
   test('carries what search engines and link previews need', async ({ page }) => {
@@ -273,7 +426,9 @@ for (const theme of ['dark', 'light']) {
 test('the viewer is accessible', async ({ page }) => {
   await page.goto(ALBUM);
   await page.getByRole('link', { name: 'First light' }).click();
-  await expect(page.locator('.pswp--ui-visible')).toBeVisible();
+  await expect(controls(page)).toBeVisible();
+  await page.keyboard.press('i');
+  await expect(label(page)).toContainText('ISO');
   const { violations } = await new AxeBuilder({ page }).include('.pswp').analyze();
   expect(
     violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(' ')}`),

@@ -146,7 +146,7 @@ images: {
 程式碼採用 [MIT 授權](LICENSE)。可以使用、修改、販售，接案也可以，只要保留授權文字。
 
 - **照片**：gallery.imshao.dev 和截圖裡的照片屬於 © cloud.filmz，不在授權範圍內。
-- **範例圖片**：`content/albums` 裡的圖是程式產生的，屬於公眾領域（[CC0](https://creativecommons.org/publicdomain/zero/1.0/)）。
+- **範例圖片**：`content/albums` 裡的圖和拍攝資訊都是程式產生的，屬於公眾領域（[CC0](https://creativecommons.org/publicdomain/zero/1.0/)）。
 - **字體**：Noto Serif JP 和 Inter，採用 [SIL Open Font License](https://openfontlicense.org)。
 - **檢視器**：[PhotoSwipe](https://photoswipe.com)，MIT 授權。
 

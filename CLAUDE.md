@@ -38,7 +38,7 @@ Publishing in Sanity calls a Cloudflare Deploy Hook on `main`, which rebuilds th
 - `/albums/<slug>/<photo>/`: one page per photo, and the target of every shared link
 - `/rss.xml`, `/robots.txt`: generated
 
-The viewer (`src/scripts/viewer.ts`, PhotoSwipe) opens on top of the album page and keeps the address in step with the photo.
+The viewer (`src/scripts/viewer.ts`, PhotoSwipe) opens on top of the album page and keeps the address in step with the photo. Its camera data comes from `data-camera` on each `Frame` and stays closed until a visitor asks for it. A hidden copy of the label measures the room each photo's text needs, so the text never touches the photo.
 
 `src/lib/display-font.ts` cuts the title typeface down to the characters in a page's `display` prop and inlines it. Text set in `--serif` that is missing from that prop falls back to a system font.
 

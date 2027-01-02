@@ -19,6 +19,9 @@ export interface ExifFields {
   alt?: string;
 }
 
+/** These cameras have a sensor smaller than 35mm film, so their focal lengths are converted. */
+const FUJIFILM_X = /^fujifilm x/i;
+
 const TAGS = [
   'Make',
   'Model',
@@ -74,7 +77,7 @@ export function formatExif(tags: Record<string, unknown> | null | undefined): Ex
   if (lens) out.lens = lens;
 
   // Fujifilm X bodies are APS-C and sometimes leave out the 35mm equivalent.
-  const crop = /^fujifilm x/i.test(camera) ? 1.5 : 1;
+  const crop = FUJIFILM_X.test(camera) ? 1.5 : 1;
   const number = (key: string) =>
     typeof tags[key] === 'number' ? (tags[key] as number) : undefined;
   const focal = number('FocalLength');
@@ -93,6 +96,21 @@ export function formatExif(tags: Record<string, unknown> | null | undefined): Ex
   if (taken) out.takenAt = taken;
 
   return out;
+}
+
+/**
+ * The settings one by one. A converted focal length has to say so: beside the name of a 27mm
+ * lens, a plain `41mm` looks like a mistake.
+ */
+export function exposure(
+  { camera = '', exif = '' }: ExifFields,
+  equivalent: (focal: string) => string,
+): string[] {
+  const converted = FUJIFILM_X.test(camera);
+  return exif
+    .split(', ')
+    .filter(Boolean)
+    .map((part) => (converted && part.endsWith('mm') ? equivalent(part) : part));
 }
 
 interface JpegHeader {

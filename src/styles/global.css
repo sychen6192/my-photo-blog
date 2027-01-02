@@ -88,7 +88,8 @@
 
 @media (min-width: 760px) {
   :root {
-    --margin: 2.5rem;
+    /* A phone held sideways has its camera in the margin. */
+    --margin: max(2.5rem, env(safe-area-inset-left), env(safe-area-inset-right));
     --gutter: var(--space-12);
   }
 }

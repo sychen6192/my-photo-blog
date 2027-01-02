@@ -13,12 +13,14 @@ const en = {
   previous: 'Previous photo',
   next: 'Next photo',
   close: 'Close',
-  zoom: 'Zoom',
+  cameraData: 'Camera data',
   loadFailed: 'This photo could not be loaded.',
   wholeAlbum: (album: string) => `See all of ${album}`,
-  exposure: 'Exposure',
   camera: 'Camera',
   lens: 'Lens',
+  exposure: 'Exposure',
+  /** A focal length as it would be on 35mm film. */
+  equivalent: (focal: string) => `${focal} equiv.`,
   taken: 'Taken',
   place: 'Place',
   copyLink: 'Copy link',
@@ -53,12 +55,13 @@ const ja: Strings = {
   previous: '前の写真',
   next: '次の写真',
   close: '閉じる',
-  zoom: '拡大',
+  cameraData: '撮影情報',
   loadFailed: '写真を読み込めませんでした。',
   wholeAlbum: (album) => `「${album}」をすべて見る`,
-  exposure: '撮影データ',
   camera: 'カメラ',
   lens: 'レンズ',
+  exposure: '撮影データ',
+  equivalent: (focal) => `換算${focal}`,
   taken: '撮影日',
   place: '撮影地',
   copyLink: 'リンクをコピー',
@@ -91,12 +94,13 @@ const zhTW: Strings = {
   previous: '上一張',
   next: '下一張',
   close: '關閉',
-  zoom: '放大',
+  cameraData: '拍攝資訊',
   loadFailed: '這張照片載入失敗。',
   wholeAlbum: (album) => `看完整的「${album}」`,
-  exposure: '拍攝參數',
   camera: '相機',
   lens: '鏡頭',
+  exposure: '拍攝參數',
+  equivalent: (focal) => `等效 ${focal}`,
   taken: '拍攝日期',
   place: '拍攝地點',
   copyLink: '複製連結',
@@ -124,19 +128,10 @@ export function strings(locale: Locale): Strings {
   return languages[locale];
 }
 
-/** `2026-10-11T18:23:05` in the local style. The time zone is the camera's own, so none is applied. */
-export function formatDate(iso: string, locale: Locale, style: 'month' | 'day'): string {
-  const date = new Date(`${iso.slice(0, 10)}T00:00:00Z`);
-  if (Number.isNaN(date.getTime())) return '';
-  return new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'long',
-    ...(style === 'day' && { day: 'numeric' }),
-    timeZone: 'UTC',
-  }).format(date);
-}
-
-/** `2026.12` or `2026.12.23`, alike in every language. For the small print beside photos. */
+/**
+ * `2026.12` or `2026.12.23`, alike in every language. For the small print beside photos.
+ * The time zone is the camera's own, so none is applied.
+ */
 export function shortDate(iso: string, style: 'month' | 'day'): string {
   const [date] = /^\d{4}(-\d\d){0,2}/.exec(iso) ?? [''];
   return date.slice(0, style === 'day' ? 10 : 7).replaceAll('-', '.');

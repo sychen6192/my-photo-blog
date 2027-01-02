@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import sharp from 'sharp';
 import {
+  exposure,
   formatAperture,
   formatExif,
   formatFocalLength,
@@ -63,6 +64,22 @@ describe('formatExif', () => {
   });
   it('leaves the focal length alone on other makers', () => {
     expect(formatExif({ Make: 'SONY', Model: 'ILCE-7M4', FocalLength: 35 }).exif).toBe('35mm');
+  });
+});
+
+describe('exposure', () => {
+  const equivalent = (focal: string) => `${focal} equiv.`;
+
+  it('says when a focal length is converted', () => {
+    const photo = { camera: 'FUJIFILM X-T50', exif: '41mm, f/2.8, 1/500s, ISO 125' };
+    expect(exposure(photo, equivalent)).toEqual(['41mm equiv.', 'f/2.8', '1/500s', 'ISO 125']);
+  });
+  it('leaves other cameras alone', () => {
+    const photo = { camera: 'SONY ILCE-7M4', exif: '35mm, f/2.8' };
+    expect(exposure(photo, equivalent)).toEqual(['35mm', 'f/2.8']);
+  });
+  it('is empty without camera data', () => {
+    expect(exposure({}, equivalent)).toEqual([]);
   });
 });
 

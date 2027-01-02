@@ -33,8 +33,8 @@ Publishing in Sanity calls a Cloudflare Deploy Hook on `main`, which rebuilds th
 
 ### Pages
 
-- `/`: every photo of every album, large and one after the other, newest album first (`date`, or else when the album was created). The label (`Label.astro`) stands to the right and to the left of them in turns
-- `/grid/`: the same photos small and whole, in squares
+- `/`: every photo of every album, large and one after the other, newest album first (`date`, or else when the album was created). `AlbumBar.astro` names each album where its photos begin, and the label (`Label.astro`) stands to the right and to the left of them in turns
+- `/grid/`: the same photos small and whole, in squares, under the name of their album too
 - `/albums/`: the description of the site, a few facts and the covers
 - `/albums/<slug>/`: the introduction, then the photos in rows (`Wall.astro`). `src/lib/wall.ts` finds the rows at build time, and CSS variables on each photo carry the widths
 - `/albums/<slug>/<photo>/`: one page per photo with the next twelve below it, and the target of every shared link

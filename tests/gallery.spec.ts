@@ -114,7 +114,7 @@ test.describe('home', () => {
   test('shows every photo large, the newest album first', async ({ page }) => {
     await page.goto('/');
     await expect(heading(page)).toHaveText('Your gallery');
-    const titles = page.getByRole('heading', { level: 2 });
+    const titles = page.getByRole('heading', { level: 3 });
     await expect(titles).toHaveCount(18);
     await expect(titles.nth(0)).toHaveText('First light');
     await expect(titles.nth(7)).toHaveText('Crossing');
@@ -126,16 +126,18 @@ test.describe('home', () => {
     isMobile,
   }) => {
     await page.goto('/');
-    const photos = await boxes(large(page).getByRole('img'));
-    const titles = await page
-      .getByRole('heading', { level: 2 })
-      .evaluateAll((all) => all.map((title) => title.getBoundingClientRect().toJSON()));
-    for (const [i, photo] of photos.entries()) {
-      expect(photo.stretch).toBeCloseTo(1, 2);
-      if (isMobile) expect(titles[i].top).toBeGreaterThan(photo.bottom);
-      else if (i % 2) expect(titles[i].right).toBeLessThan(photo.left);
-      else expect(titles[i].left).toBeGreaterThan(photo.right);
-      if (i) expect(photo.top).toBeGreaterThan(photos[i - 1].bottom);
+    for (const album of await page.locator('main section').all()) {
+      const photos = await boxes(album.locator('ol img'));
+      const titles = await album
+        .getByRole('heading', { level: 3 })
+        .evaluateAll((all) => all.map((title) => title.getBoundingClientRect().toJSON()));
+      for (const [i, photo] of photos.entries()) {
+        expect(photo.stretch).toBeCloseTo(1, 2);
+        if (isMobile) expect(titles[i].top).toBeGreaterThan(photo.bottom);
+        else if (i % 2) expect(titles[i].right).toBeLessThan(photo.left);
+        else expect(titles[i].left).toBeGreaterThan(photo.right);
+        if (i) expect(photo.top).toBeGreaterThan(photos[i - 1].bottom);
+      }
     }
   });
 
@@ -144,10 +146,31 @@ test.describe('home', () => {
     await page.getByRole('heading', { name: 'Crossing' }).getByRole('link').click();
     await expect(heading(page)).toHaveText('Crossing');
     await page.goBack();
-    await page.getByRole('link', { name: 'After hours', exact: true }).first().click();
+    await page.getByRole('definition').getByRole('link', { name: 'After hours' }).first().click();
     await expect(heading(page)).toHaveText('After hours');
   });
 });
+
+for (const address of ['/', '/grid/']) {
+  test(`${address} names each album where its photos begin`, async ({ page }) => {
+    await page.goto(address);
+    const albums = page.getByRole('heading', { level: 2 });
+    await expect(albums).toHaveText(['Ridge lines', 'After hours', 'Still water']);
+    await expect(page.locator('main section')).toContainText([
+      /7 photos\s*2026\.11/,
+      /5 photos\s*2026\.10/,
+      /6 photos\s*2026\.08/,
+    ]);
+    const photos = await boxes(page.locator('main ol img'));
+    for (const [i, first] of [0, 7, 12].entries()) {
+      const { y, height } = (await albums.nth(i).boundingBox())!;
+      expect(y + height).toBeLessThan(photos[first].top);
+      if (first) expect(y).toBeGreaterThan(photos[first - 1].bottom);
+    }
+    await albums.nth(1).getByRole('link').click();
+    await expect(heading(page)).toHaveText('After hours');
+  });
+}
 
 test.describe('header', () => {
   const header = (page: Page) => page.locator('header', { has: page.getByRole('button') });

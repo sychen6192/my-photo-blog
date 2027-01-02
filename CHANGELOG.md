@@ -4,8 +4,8 @@
 
 A new layout, modelled on [Sam Becker’s photos](https://photos.sambecker.com).
 
-- The home page shows every photo, one after the other, large and with a label beside it: title, camera, lens, album, settings, date, and the colours of the photo as a thin line.
-- There are two new pages, a grid of all photos (`/grid/`) and a list of the albums (`/albums/`). Three icons at the top of every page lead to them. The header makes room while you scroll down and is back as soon as you scroll up.
+- The home page shows every photo, one after the other, large and with a label beside it: title, camera, lens, album, settings, date, and the colours of the photo as a thin line. The name of an album stands where its photos begin, and leads to its page.
+- There are two new pages, a grid of all photos (`/grid/`), again with the names of the albums, and a list of the albums (`/albums/`). Three icons at the top of every page lead to them. The header makes room while you scroll down and is back as soon as you scroll up.
 - An album hangs in rows of four, two on a phone, with hardly any space in between.
 - The page of a photo has its data beside it and the next twelve photos below. Escape leads back to the album.
 - Large photos open the viewer. From the home page it goes on from one album to the next. On the page of a photo it closes on the page of the one you stopped at.

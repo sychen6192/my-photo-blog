@@ -10,7 +10,7 @@ See it live at [gallery.imshao.dev](https://gallery.imshao.dev).
 
 ## What you get
 
-- **One photo at a time.** The home page shows every photo large and whole, with its title, camera, lens and settings on a label beside it.
+- **One photo at a time.** The home page goes from album to album and shows every photo large and whole, with its title, camera, lens and settings on a label beside it.
 - **Three ways to look.** One by one, as a grid, or album by album. The three icons at the top switch between them.
 - **Rows that fit.** The rows of an album are worked out for any mix of wide and upright frames. Photos are never cropped and never leave your order.
 - **A page for every photo**, to share and to step through, with those that come next below it.

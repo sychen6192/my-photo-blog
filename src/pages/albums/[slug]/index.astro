@@ -1,5 +1,6 @@
 ---
 import type { GetStaticPaths } from 'astro';
+import AlbumBar from '../../../components/AlbumBar.astro';
 import Icon from '../../../components/Icon.astro';
 import Wall from '../../../components/Wall.astro';
 import Base from '../../../layouts/Base.astro';
@@ -31,16 +32,7 @@ const count = t.photos(photos.length);
 >
   <article>
     <header class="column">
-      <div class="bar">
-        <h1>
-          <Icon name="album" size={14} />
-          {title}
-        </h1>
-        <p>
-          <span>{count}</span>
-          {month && <span>{month}</span>}
-        </p>
-      </div>
+      <AlbumBar album={album} own />
       {location && (
         <p class="place">
           <Icon name="place" size={14} />
@@ -66,34 +58,14 @@ const count = t.photos(photos.length);
     padding-bottom: var(--space-32);
     color: var(--muted);
   }
-  .bar {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-12);
-    padding-block: var(--space-12) var(--space-4);
-  }
-  .bar p {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--space-12);
-    text-transform: uppercase;
-  }
-  h1 {
-    color: var(--ink);
-  }
-  h1,
   .place {
     display: flex;
     gap: var(--space-8);
+    margin-top: var(--space-32);
     text-transform: uppercase;
   }
-  h1 :global(svg),
   .place :global(svg) {
     height: var(--space-20);
-    color: var(--muted);
-  }
-  .place {
-    margin-top: var(--space-32);
   }
   .prose {
     margin-top: var(--space-32);

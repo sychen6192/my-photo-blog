@@ -1,4 +1,5 @@
 ---
+import AlbumBar from '../components/AlbumBar.astro';
 import Label from '../components/Label.astro';
 import LargePhoto from '../components/LargePhoto.astro';
 import Viewer from '../components/Viewer.astro';
@@ -10,8 +11,7 @@ import { websiteData } from '../lib/structured-data.ts';
 
 const site = await getSite();
 const { t } = site;
-const albums = await getAlbums();
-const photos = albums.flatMap((album) => album.photos.map((photo) => ({ photo, album })));
+const albums = (await getAlbums()).filter((album) => album.photos.length);
 
 /** As wide as the styles below make it. */
 const sizes = ({ ratio }: Photo) => {
@@ -31,18 +31,25 @@ const sizes = ({ ratio }: Photo) => {
   jsonLd={websiteData(site)}
 >
   <h1 class="visually-hidden">{site.name}</h1>
-  {photos.length > 0 ? (
+  {albums.length > 0 ? (
     <Viewer>
-      <ol role="list">
-        {photos.map(({ photo, album }, i) => (
-          <li>
-            <div class="box">
-              <LargePhoto photo={photo} sizes={sizes(photo)} eager={i === 0} listed />
-            </div>
-            <Label photo={photo} album={album} />
-          </li>
-        ))}
-      </ol>
+      {albums.map((album, a) => (
+        <section>
+          <div class="column">
+            <AlbumBar album={album} />
+          </div>
+          <ol role="list">
+            {album.photos.map((photo, i) => (
+              <li>
+                <div class="box">
+                  <LargePhoto photo={photo} sizes={sizes(photo)} eager={a + i === 0} listed />
+                </div>
+                <Label photo={photo} album={album} />
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))}
     </Viewer>
   ) : (
     <div class="column empty">
@@ -53,10 +60,13 @@ const sizes = ({ ratio }: Photo) => {
 </Base>
 
 <style>
+  section + section {
+    margin-top: var(--space-64);
+  }
   ol {
     display: grid;
     gap: var(--space-64);
-    padding-inline: var(--edge);
+    padding: var(--space-8) var(--edge) 0;
   }
   li {
     display: grid;
@@ -74,7 +84,7 @@ const sizes = ({ ratio }: Photo) => {
       --text: 11.5rem;
       width: min(86%, 73rem);
       margin-inline: auto;
-      padding: var(--space-32) 0 var(--space-64);
+      padding: var(--space-8) 0 var(--space-64);
     }
     li {
       grid-template-columns: minmax(0, 1fr) var(--text);

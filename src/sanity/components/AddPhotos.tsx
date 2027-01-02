@@ -20,12 +20,14 @@ import {
 } from '../lib/addPhotos';
 import { withBucket, type Bucket } from '../lib/bucket';
 import { mergeImport, type ImportedPhoto, type PhotoLike } from '../lib/photoPatches';
+import { oneAtATime, readPhoto, shrink } from '../lib/prepare';
 import { t } from '../strings';
 import { accent, border, button, field, note } from './styles';
 
-const importer = gallery.source.type === 'sanity' ? gallery.source.studio.importer : '';
-/** Enough to keep the line busy while the bucket finishes the previous photo. */
+const uploadSize = gallery.source.type === 'sanity' ? gallery.source.studio.uploadSize : 0;
+/** Enough to keep the line busy while the next photo is scaled down. */
 const AT_ONCE = 3;
+const shrinkNext = oneAtATime(shrink);
 
 interface Props {
   photos: PhotoLike[];
@@ -59,6 +61,22 @@ async function whenConnected(change: () => void, signal: AbortSignal): Promise<v
 
 const reasonOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
+/** Takes a photo to the bucket if it is not there yet, and finds out what is known about it. */
+async function bring(bucket: Bucket, job: Job): Promise<ImportedPhoto | Problem> {
+  const { filename, file, upload } = job;
+  try {
+    if (!file) return await bucket.read(filename);
+    if (upload) {
+      const copy = await shrinkNext(file, uploadSize).catch(() => undefined);
+      if (!copy) return { name: filename, reason: 'unreadable' };
+      await bucket.upload(filename, copy, file.size);
+    }
+    return { filename, ...(await readPhoto(file, uploadSize)) };
+  } catch (error) {
+    return { name: filename, reason: reasonOf(error) };
+  }
+}
+
 export function AddPhotos({ photos, readOnly, onChange }: Props) {
   const client = useClient({ apiVersion: '2026-06-01' });
   const albumId = getPublishedId(String(useFormValue(['_id'])));
@@ -87,7 +105,6 @@ export function AddPhotos({ photos, readOnly, onChange }: Props) {
 
   /** Every photo joins the album as soon as it is there, so an interruption costs little. */
   const add = async (plan: (bucket: Bucket) => Promise<{ jobs: Job[]; problems: Problem[] }>) => {
-    if (!importer) return setMessage(t.needImporter);
     const { signal } = (running.current = new AbortController());
     let [added, filled] = [0, 0];
     setMessage('');
@@ -109,7 +126,7 @@ export function AddPhotos({ photos, readOnly, onChange }: Props) {
 
     try {
       let placed = Promise.resolve();
-      await withBucket(client, importer, signal, async (bucket) => {
+      await withBucket(client, signal, async (bucket) => {
         const { jobs, problems: refused } = await plan(bucket);
         let done = 0;
         setProblems(refused);
@@ -117,10 +134,7 @@ export function AddPhotos({ photos, readOnly, onChange }: Props) {
         await inOrder(
           jobs,
           AT_ONCE,
-          ({ filename, file }) =>
-            (file ? bucket.upload(filename, file) : bucket.read(filename)).catch(
-              (error): Problem => ({ name: filename, reason: reasonOf(error) }),
-            ),
+          (job) => bring(bucket, job),
           (result) => {
             if (signal.aborted) return;
             setProgress({ done: ++done, total: jobs.length });
@@ -213,7 +227,7 @@ export function AddPhotos({ photos, readOnly, onChange }: Props) {
             >
               {t.choose}
             </button>
-            <div style={note}>{folder ? t.dropHint(folder) : t.needAddress}</div>
+            <div style={note}>{folder ? t.dropHint(folder, uploadSize) : t.needAddress}</div>
             <input
               ref={picker}
               type="file"

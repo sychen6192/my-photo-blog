@@ -21,38 +21,39 @@ describe('planUpload', () => {
     const [first, second] = [file('DSCF9.JPG'), file('DSCF10.jpg')];
     expect(planUpload([], [], 'izu/', [second, first])).toEqual({
       jobs: [
-        { filename: 'izu/DSCF9.JPG', file: first },
-        { filename: 'izu/DSCF10.jpg', file: second },
+        { filename: 'izu/DSCF9.JPG', file: first, upload: true },
+        { filename: 'izu/DSCF10.jpg', file: second, upload: true },
       ],
       problems: [],
     });
   });
 
   it('sends only what is missing when the same files are chosen again', () => {
-    const stored = [
-      { filename: 'izu/1.JPG', size: 3 },
-      { filename: 'izu/2.JPG', size: 3 },
-    ];
-    const missing = file('3.JPG');
-    const files = [file('1.JPG'), file('2.JPG'), missing];
-    expect(planUpload([{ filename: 'izu/1.JPG' }], stored, 'izu/', files).jobs).toEqual([
-      { filename: 'izu/2.JPG' }, // arrived, but the page closed before the album had it
-      { filename: 'izu/3.JPG', file: missing },
+    const stored = ['izu/1.JPG', 'izu/2.JPG', 'izu/4.JPG'].map((filename) => ({
+      filename,
+      size: 3,
+    }));
+    const photos = [{ filename: 'izu/1.JPG', ...details }, { filename: 'izu/4.JPG' }];
+    const [waiting, missing, older] = [file('2.JPG'), file('3.JPG'), file('4.JPG')];
+    const files = [file('1.JPG'), waiting, missing, older];
+    expect(planUpload(photos, stored, 'izu/', files).jobs).toEqual([
+      // This one arrived, but the page closed before the album had it.
+      { filename: 'izu/2.JPG', file: waiting, upload: false },
+      { filename: 'izu/3.JPG', file: missing, upload: true },
+      // The album knows nothing about this one yet, and the file can tell.
+      { filename: 'izu/4.JPG', file: older, upload: false },
     ]);
   });
 
   it('explains which files cannot be added', () => {
-    const large = file('large.jpg');
-    Object.defineProperty(large, 'size', { value: 200_000_000 });
     const stored = [{ filename: 'izu/1.JPG', size: 99 }];
-    const files = [file('1.JPG'), file('a.raf'), file('empty.jpg', 0), large];
+    const files = [file('1.JPG'), file('a.raf'), file('empty.jpg', 0)];
     expect(planUpload([], stored, 'izu/', files)).toEqual({
       jobs: [],
       problems: [
         { name: '1.JPG', reason: 'nameTaken' },
         { name: 'a.raf', reason: 'notJpeg' },
         { name: 'empty.jpg', reason: 'notJpeg' },
-        { name: 'large.jpg', reason: 'tooLarge' },
       ],
     });
   });

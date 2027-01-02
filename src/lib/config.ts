@@ -40,8 +40,11 @@ export interface SanitySource {
   studio: {
     /** Language of the field names in the Studio. */
     locale: 'en' | 'zh-TW';
-    /** URL of the Worker in `importer/`. Leave empty to enter it in the Studio. */
-    importer: string;
+    /**
+     * Photos are scaled down to this many pixels on their longer side before they go online,
+     * because anyone can download what is there. The site shows up to 2400.
+     */
+    uploadSize: number;
   };
 }
 
@@ -106,7 +109,11 @@ export function local(options: Partial<Omit<LocalSource, 'type'>> = {}): LocalSo
 export function sanity(
   options: Omit<SanitySource, 'type' | 'studio'> & { studio?: Partial<SanitySource['studio']> },
 ): SanitySource {
-  return { type: 'sanity', ...options, studio: { locale: 'en', importer: '', ...options.studio } };
+  return {
+    type: 'sanity',
+    ...options,
+    studio: { locale: 'en', uploadSize: 3000, ...options.studio },
+  };
 }
 
 /**

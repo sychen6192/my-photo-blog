@@ -48,9 +48,9 @@ const en = {
   width: 'Width',
   height: 'Height',
   choose: 'Choose photos',
-  dropHint: (folder: string) => `Or drop them here. They are stored in the bucket, in ${folder}`,
+  dropHint: (folder: string, size: number) =>
+    `Or drop them here. Copies of up to ${size} px go to ${folder} in the bucket. Your files stay as they are.`,
   needAddress: 'Fill in the address above first. The photos go into a folder of the same name.',
-  needImporter: 'Set studio.importer in gallery.config.ts to the address of your importer Worker.',
   adding: 'Adding photos',
   progress: (done: number, total: number) =>
     total ? `${done} of ${total} photos. Stay in this album until it is done.` : 'One moment…',
@@ -65,7 +65,7 @@ const en = {
   addFailed: (reason: string) => `That did not work: ${reason}`,
   reasons: {
     notJpeg: 'not a JPEG',
-    tooLarge: 'larger than 100 MB',
+    unreadable: 'the file cannot be opened',
     nameTaken: 'the bucket has a different photo of this name. Rename yours and try again.',
   },
   fromBucket: 'Are the photos in the bucket already?',
@@ -133,9 +133,9 @@ const zhTW: StudioStrings = {
   width: '寬',
   height: '高',
   choose: '選擇照片',
-  dropHint: (folder) => `或直接拖進來，會存到 R2 的 ${folder}`,
+  dropHint: (folder, size) =>
+    `或直接拖進來。會縮到長邊 ${size} px 再存到 R2 的 ${folder}，原檔留在你這裡。`,
   needAddress: '先填上面的「網址路徑」，照片會放進 R2 的同名資料夾。',
-  needImporter: '請在 gallery.config.ts 的 studio.importer 填匯入 Worker 的網址。',
   adding: '加入照片',
   progress: (done, total) =>
     total ? `已完成 ${done}／${total} 張，完成前請留在這本相簿。` : '準備中…',
@@ -148,7 +148,7 @@ const zhTW: StudioStrings = {
   addFailed: (reason) => `沒有成功：${reason}`,
   reasons: {
     notJpeg: '不是 JPEG',
-    tooLarge: '超過 100 MB',
+    unreadable: '檔案打不開',
     nameTaken: 'R2 裡已經有同名但不同的照片，請改檔名再試一次',
   },
   fromBucket: '照片已經在 R2 裡了？',

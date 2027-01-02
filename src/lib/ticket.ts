@@ -1,10 +1,10 @@
 /**
- * How the importer knows that an editor of this gallery is asking.
+ * How the Worker knows that an editor of this gallery is asking.
  *
  * The Studio makes up a secret, stores an empty document in Sanity whose ID is the
- * hash of it, and sends the secret to the importer. Only signed-in editors can
+ * hash of it, and sends the secret to the Worker. Only signed-in editors can
  * store documents, and the ID, which anyone can read, does not give the secret
- * away. The importer looks for the document, answers, and the Studio deletes it.
+ * away. The Worker looks for the document, answers, and the Studio deletes it.
  *
  * So there is no password to set up, and no Sanity login leaves the Studio.
  */

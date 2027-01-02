@@ -35,5 +35,7 @@ export default defineConfig({
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
   vite: {
     resolve: { alias: { '#gallery': fileURLToPath(file) } },
+    // `astro dev` does not run the Worker, so the Studio on your computer uses the live one.
+    server: { proxy: { '/api': { target: gallery.url, changeOrigin: true } } },
   },
 });

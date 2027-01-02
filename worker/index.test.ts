@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import sharp from 'sharp';
-import { ticketId } from '../../src/lib/ticket.ts';
-import { withBucket } from '../../src/sanity/lib/bucket.ts';
+import { ticketId } from '../src/lib/ticket.ts';
+import { withBucket } from '../src/sanity/lib/bucket.ts';
 import worker, { type Env } from './index.ts';
 
 vi.mock('#gallery', () => ({
@@ -15,7 +15,7 @@ const jpeg = new Uint8Array(
     .toBuffer(),
 );
 
-const files = new Map<string, Uint8Array<ArrayBuffer>>();
+const files = new Map<string, { body: Uint8Array<ArrayBuffer>; customMetadata?: object }>();
 /** Just enough of an R2 bucket. It lists two files at a time. */
 const env = {
   BUCKET: {
@@ -23,20 +23,25 @@ const env = {
       const keys = [...files.keys()].filter((key) => key.startsWith(prefix));
       const end = Number(cursor) + 2;
       return {
-        objects: keys
-          .slice(Number(cursor), end)
-          .map((key) => ({ key, size: files.get(key)!.length })),
+        objects: keys.slice(Number(cursor), end).map((key) => {
+          const { body, customMetadata } = files.get(key)!;
+          return { key, size: body.length, customMetadata };
+        }),
         truncated: end < keys.length,
         cursor: String(end),
       };
     },
     async get(key: string) {
       const file = files.get(key);
-      return file ? { arrayBuffer: async () => file.buffer } : null;
+      return file ? { arrayBuffer: async () => file.body.buffer } : null;
     },
-    async put(key: string, body: ReadableStream, options: { onlyIf: Headers }) {
+    async put(key: string, body: ReadableStream, options: R2PutOptions & { onlyIf: Headers }) {
       if (options.onlyIf.get('If-None-Match') === '*' && files.has(key)) return null;
-      files.set(key, new Uint8Array(await new Response(body).arrayBuffer()));
+      const { customMetadata } = options;
+      files.set(key, {
+        body: new Uint8Array(await new Response(body).arrayBuffer()),
+        customMetadata,
+      });
       return { key };
     },
   },
@@ -49,14 +54,13 @@ const editor = {
   delete: vi.fn(async (id: string) => documents.delete(id)),
 };
 
-/** Connects the three: the Studio calls the importer, which looks in Sanity. */
-async function network(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const request = new Request(input, init);
-  const { hostname, pathname } = new URL(request.url);
-  if (hostname === 'importer.test') return worker.fetch(request, env);
-  const id = pathname.replace('/v2026-06-01/data/doc/production/', '');
+/** Connects the three: the Studio calls the Worker of its own site, which looks in Sanity. */
+async function network(input: string, init?: RequestInit): Promise<Response> {
+  const url = new URL(input, 'https://gallery.test');
+  if (url.hostname === 'gallery.test') return worker.fetch(new Request(url, init), env);
+  const id = url.pathname.replace('/v2026-06-01/data/doc/production/', '');
   const created = documents.get(id);
-  return hostname === 'project.api.sanity.io'
+  return url.hostname === 'project.api.sanity.io'
     ? Response.json({
         documents: created ? [{ _id: id, _createdAt: new Date(created).toISOString() }] : [],
       })
@@ -64,12 +68,12 @@ async function network(input: RequestInfo | URL, init?: RequestInit): Promise<Re
 }
 
 const { signal } = new AbortController();
-const open = <T>(job: Parameters<typeof withBucket<T>>[3], client = editor) =>
-  withBucket(client, 'https://importer.test/', signal, job);
+const open = <T>(job: Parameters<typeof withBucket<T>>[2], client = editor) =>
+  withBucket(client, signal, job);
 
 const ask = (path: string, secret?: string, method = 'GET') =>
   worker.fetch(
-    new Request(`https://importer.test${path}`, {
+    new Request(`https://gallery.test/api/${path}`, {
       method,
       headers: secret ? { Authorization: `Bearer ${secret}` } : {},
       body: method === 'PUT' ? 'a file' : undefined,
@@ -79,19 +83,21 @@ const ask = (path: string, secret?: string, method = 'GET') =>
 
 beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(network));
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
   for (const key of ['izu/', 'izu/1.JPG', 'izu/notes.txt', 'izu/2.jpg', 'kansai/3.jpg']) {
-    files.set(key, jpeg);
+    files.set(key, { body: jpeg });
   }
-  files.set('izu/broken.jpg', new Uint8Array([1, 2, 3]));
+  files.set('izu/broken.jpg', { body: new Uint8Array([1, 2, 3]) });
 });
 afterEach(() => {
   vi.unstubAllGlobals();
-  vi.clearAllMocks();
+  vi.restoreAllMocks();
+  editor.create.mockClear();
   documents.clear();
   files.clear();
 });
 
-describe('importer', () => {
+describe('the Worker', () => {
   it('shows an editor the photos in a folder', async () => {
     const { length: size } = jpeg;
     expect(await open((bucket) => bucket.list('izu/'))).toEqual([
@@ -114,23 +120,27 @@ describe('importer', () => {
     });
   });
 
-  it('stores a photo and answers with its camera data', async () => {
-    const photo = await open((bucket) => bucket.upload('tokyo/雷門 1.JPG', new Blob([jpeg])));
-    expect(photo).toMatchObject({ filename: 'tokyo/雷門 1.JPG', camera: 'FUJIFILM X-T50' });
-    expect(files.get('tokyo/雷門 1.JPG')).toEqual(jpeg);
+  it('stores a photo and remembers the size of the file it was made from', async () => {
+    await open(async (bucket) => {
+      await bucket.upload('tokyo/雷門 1.JPG', new Blob([jpeg]), 25_000_000);
+      expect(files.get('tokyo/雷門 1.JPG')?.body).toEqual(jpeg);
+      expect(await bucket.list('tokyo/')).toEqual([
+        { filename: 'tokyo/雷門 1.JPG', size: 25_000_000 },
+      ]);
+    });
   });
 
   it('never replaces a photo', async () => {
     const other = new Blob(['another photo']);
-    await expect(open((bucket) => bucket.upload('izu/1.JPG', other))).rejects.toThrow(
+    await expect(open((bucket) => bucket.upload('izu/1.JPG', other, 1))).rejects.toThrow(
       'There is a file of this name already',
     );
-    expect(files.get('izu/1.JPG')).toBe(jpeg);
+    expect(files.get('izu/1.JPG')?.body).toBe(jpeg);
   });
 
   it('stores nothing but photos in folders', async () => {
     for (const key of ['manifest.json', 'izu/page.html', '1.JPG', '/1.JPG']) {
-      await expect(open((bucket) => bucket.upload(key, new Blob([jpeg])))).rejects.toThrow(
+      await expect(open((bucket) => bucket.upload(key, new Blob([jpeg]), 1))).rejects.toThrow(
         'Not found',
       );
     }
@@ -142,9 +152,9 @@ describe('importer', () => {
     const before = files.size;
 
     for (const [path, method] of [
-      ['/photos?folder=izu/', 'GET'],
-      ['/photo?key=izu/1.JPG', 'GET'],
-      ['/photo?key=izu/new.JPG', 'PUT'],
+      ['photos?folder=izu/', 'GET'],
+      ['photo?key=izu/1.JPG', 'GET'],
+      ['photo?key=izu/new.JPG', 'PUT'],
     ]) {
       expect((await ask(path, undefined, method)).status).toBe(403);
       expect((await ask(path, 'a guess', method)).status).toBe(403);
@@ -152,17 +162,10 @@ describe('importer', () => {
       expect((await ask(path, id, method)).status).toBe(403);
     }
     expect(files.size).toBe(before);
-    expect((await ask('/photos?folder=izu/', 'secret')).status).toBe(200);
+    expect((await ask('photos?folder=izu/', 'secret')).status).toBe(200);
 
     documents.set(id, Date.now() - 61 * 60 * 1000);
-    expect((await ask('/photos?folder=izu/', 'secret')).status).toBe(403);
-  });
-
-  it('lets the Studio call it from another address', async () => {
-    const response = await ask('/photo?key=izu/1.JPG', undefined, 'OPTIONS');
-    expect(response.status).toBe(204);
-    expect(response.headers.get('Access-Control-Allow-Methods')).toContain('PUT');
-    expect(response.headers.get('Access-Control-Allow-Headers')).toContain('Authorization');
+    expect((await ask('photos?folder=izu/', 'secret')).status).toBe(403);
   });
 });
 
@@ -178,7 +181,7 @@ describe('withBucket', () => {
     expect(documents.size).toBe(0);
   });
 
-  it('does not ask the importer when Sanity turns the editor away', async () => {
+  it('does not ask the Worker when Sanity turns the editor away', async () => {
     const viewer = { ...editor, create: vi.fn().mockRejectedValue(new Error('No permission')) };
     await expect(open((bucket) => bucket.list('izu/'), viewer)).rejects.toThrow('No permission');
     expect(fetch).not.toHaveBeenCalled();

@@ -116,7 +116,7 @@ export function sanityAlbums(source: SanitySource): Loader {
         const ids = uniqueIds(keys.map(photoId));
         const photos = album.photos.map((photo, i) => {
           const { filename, width, height, ...rest } = photo;
-          // Sizes stored by the importer are exact; the small copy is rounded to whole pixels.
+          // Sizes stored by the Studio are exact; the small copy is rounded to whole pixels.
           const size = width && height ? { width, height } : undefined;
           return { ...present(rest), ...measured[i], ...size, id: ids[i], key: filename };
         });

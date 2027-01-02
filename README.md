@@ -83,32 +83,32 @@ This is how [gallery.imshao.dev](https://gallery.imshao.dev) runs. You write in 
 ```mermaid
 flowchart LR
   Studio["Sanity Studio<br>/admin"] -->|publish| Sanity[(Sanity)]
+  Studio -->|photos| Worker["Worker<br>static pages, /api"]
   Sanity -->|webhook| Hook[Deploy Hook]
   Hook --> Build[Workers Builds]
   Sanity -->|albums, texts| Build
-  Build --> Site[Static site on Workers]
-  Studio <-->|photos, camera data| Importer[Importer Worker]
-  Importer <--> R2[(R2 bucket)]
-  R2 -->|resized on request| Site
+  Build --> Worker
+  Worker --> R2[(R2 bucket)]
+  Worker -->|pages| Visitors
+  R2 -->|photos, resized on request| Visitors
 ```
 
 Everything visitors read comes from Sanity. The repository holds only the connections.
 
 1. **Sanity.** Create a project at [sanity.io/manage](https://www.sanity.io/manage) with a public dataset. Under _API_, add your site's address and `http://localhost:4321` as CORS origins with credentials allowed.
 2. **R2.** Create a bucket, connect a custom domain to it, and [turn on image transformations](https://developers.cloudflare.com/images/optimization/transformations/overview/) for that domain.
-3. **Connections.** Put the project ID and the bucket's domain in `gallery.config.ts`.
-4. **Importer.** Put your bucket's name in `importer/wrangler.jsonc` and run `npm run deploy:importer`. Add the address it prints to `gallery.config.ts`. It uploads and lists photos only for people who can edit your Sanity project, and it never replaces a file.
-5. **Site.** In the Cloudflare dashboard, create a Worker from your repository. Build command `npm run build`, deploy command `npx wrangler deploy`.
-6. **Rebuild on publish.** In the Worker's settings, create a [Deploy Hook](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/) for `main`. In Sanity, add a webhook that sends a `POST` to it when a document is created, updated or deleted, with the filter `_type in ["album", "siteSettings"]`.
+3. **Connections.** Put the project ID and the bucket's domain in `gallery.config.ts`, and the bucket's name in `wrangler.jsonc`.
+4. **Site.** In the Cloudflare dashboard, create a Worker from your repository. Build command `npm run build`, deploy command `npx wrangler deploy`.
+5. **Rebuild on publish.** In the Worker's settings, create a [Deploy Hook](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/) for `main`. In Sanity, add a webhook that sends a `POST` to it when a document is created, updated or deleted, with the filter `_type in ["album", "siteSettings"]`.
 
 Then open `/admin` on your site:
 
 - **Site settings** holds the name, description, About page, links, licence terms, language and background.
 - **Albums** hold everything else. Fill in a title and an address, drop the photos in, click one of them as the cover, and publish. The site is up to date about a minute later.
 
-Photos are uploaded as they are, sorted by file name, and their camera data is read from the files. If an upload is interrupted, drop the same photos again and only the missing ones are sent. Titles can be typed one by one, or pasted as a list with one line per photo. Photos that are in the bucket already can be added by folder.
+Photos are sorted by file name, and their camera data is read from the files. If an upload is interrupted, drop the same photos again and only the missing ones are sent. Titles can be typed one by one, or pasted as a list with one line per photo. Photos that are in the bucket already can be added by folder.
 
-Visitors see resized copies, but the originals in the bucket open for anyone who knows a file's name, and the numbers cameras give their files are easy to guess. Upload files at a size you are happy to share, or [control access to the originals](https://developers.cloudflare.com/images/optimization/transformations/control-origin-access/).
+**Your originals stay with you.** Anyone can download what lies in the bucket, so the Studio scales photos down to 3000 px in your browser before it uploads them, without the place or other details that cameras write into their files. Photos up to that size are uploaded unchanged. `studio.uploadSize` in `gallery.config.ts` sets another size. If you fill the bucket in some other way, choose files you are happy to share.
 
 Cloudflare's free plan includes [5,000 image transformations a month](https://developers.cloudflare.com/images/pricing/). A photo uses up to five, one per size, and a cover two more for phones.
 
@@ -134,16 +134,15 @@ images: {
 
 ## Commands
 
-| Command                   | What it does                                         |
-| ------------------------- | ---------------------------------------------------- |
-| `npm run dev`             | Your gallery at `localhost:4321`, Studio at `/admin` |
-| `npm run demo`            | The sample gallery                                   |
-| `npm run build`           | Builds your gallery into `dist/`                     |
-| `npm run check`           | Type checks                                          |
-| `npm test`                | Unit tests                                           |
-| `npm run test:e2e`        | Browser and accessibility tests on the demo          |
-| `npm run format`          | Formats the code                                     |
-| `npm run deploy:importer` | Deploys the importer Worker                          |
+| Command            | What it does                                         |
+| ------------------ | ---------------------------------------------------- |
+| `npm run dev`      | Your gallery at `localhost:4321`, Studio at `/admin` |
+| `npm run demo`     | The sample gallery                                   |
+| `npm run build`    | Builds your gallery into `dist/`                     |
+| `npm run check`    | Type checks                                          |
+| `npm test`         | Unit tests                                           |
+| `npm run test:e2e` | Browser and accessibility tests on the demo          |
+| `npm run format`   | Formats the code                                     |
 
 ## Licence
 

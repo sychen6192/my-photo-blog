@@ -5,24 +5,29 @@
 import type { StoredFile } from './bucket';
 import { MEASURED, type PhotoLike } from './photoPatches';
 
-/** One photo to add. Without a file it is in the bucket already and only has to be read. */
+/** One photo to add to the album. */
 export interface Job {
   filename: string;
+  /** The file it comes from. Without one, the bucket has to say what is known about it. */
   file?: File;
+  /** Whether the bucket lacks it. */
+  upload?: boolean;
 }
 
 /** A file that did not make it: one of these reasons, or the message of an error. */
 export interface Problem {
   name: string;
-  reason: 'notJpeg' | 'tooLarge' | 'nameTaken' | (string & {});
+  reason: 'notJpeg' | 'unreadable' | 'nameTaken' | (string & {});
 }
 
 const JPEG = /\.jpe?g$/i;
-/** Cloudflare turns away larger requests on the free plan. */
-const MAX_BYTES = 100_000_000;
 
 /** Cameras count their files, so the order of the names is the order of the shots. */
 const byName = (a: Job, b: Job) => a.filename.localeCompare(b.filename, 'en', { numeric: true });
+
+/** Whether the album lacks a photo, or something that its file can tell. */
+const isIncomplete = (photo: PhotoLike | undefined) =>
+  !photo || MEASURED.some((name) => photo[name] == null);
 
 /** Where new photos go: next to those the album has, or else into a folder named after its address. */
 export function uploadFolder(photos: PhotoLike[], slug?: string): string | undefined {
@@ -32,8 +37,9 @@ export function uploadFolder(photos: PhotoLike[], slug?: string): string | undef
 }
 
 /**
- * Compares chosen files with the album and with what the bucket has. Choosing the
- * same files again after an interruption only uploads the ones that are missing.
+ * Compares chosen files with the album and with what the bucket has. Choosing the same
+ * files again only uploads the ones that are missing, and completes what is known about
+ * the others.
  */
 export function planUpload(
   photos: PhotoLike[],
@@ -41,7 +47,7 @@ export function planUpload(
   folder: string,
   files: File[],
 ): { jobs: Job[]; problems: Problem[] } {
-  const album = new Set(photos.map(({ filename }) => filename));
+  const album = new Map(photos.map((photo) => [photo.filename, photo]));
   const sizes = new Map(stored.map(({ filename, size }) => [filename, size]));
   const jobs: Job[] = [];
   const problems: Problem[] = [];
@@ -50,10 +56,10 @@ export function planUpload(
     const filename = folder + name;
     const size = sizes.get(filename);
     if (!JPEG.test(name) || !file.size) problems.push({ name, reason: 'notJpeg' });
-    else if (file.size > MAX_BYTES) problems.push({ name, reason: 'tooLarge' });
     else if (size !== undefined && size !== file.size) problems.push({ name, reason: 'nameTaken' });
-    else if (!album.has(filename))
-      jobs.push(size === undefined ? { filename, file } : { filename });
+    else if (size === undefined || isIncomplete(album.get(filename))) {
+      jobs.push({ filename, file, upload: size === undefined });
+    }
   }
   return { jobs: jobs.sort(byName), problems };
 }
@@ -62,10 +68,7 @@ export function planUpload(
 export function planImport(photos: PhotoLike[], stored: StoredFile[]): Job[] {
   const album = new Map(photos.map((photo) => [photo.filename, photo]));
   return stored
-    .filter(({ filename }) => {
-      const photo = album.get(filename);
-      return !photo || MEASURED.some((name) => photo[name] == null);
-    })
+    .filter(({ filename }) => isIncomplete(album.get(filename)))
     .map(({ filename }) => ({ filename }))
     .sort(byName);
 }

@@ -23,12 +23,11 @@
     "preview": "astro preview",
     "demo": "node scripts/demo.mjs dev",
     "demo:build": "node scripts/demo.mjs build",
-    "check": "node scripts/demo.mjs check && tsc -p importer",
+    "check": "node scripts/demo.mjs check && tsc -p worker",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "deploy:importer": "wrangler deploy --config importer/wrangler.jsonc",
     "astro": "astro"
   },
   "dependencies": {

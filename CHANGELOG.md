@@ -2,12 +2,13 @@
 
 ## 1.1.0
 
-- Photos can be dropped into an album in the Studio, which uploads them to the bucket. Before, they had to be there first.
+- Photos can be dropped into an album in the Studio. Before, they had to be uploaded to the bucket in the Cloudflare dashboard first.
+- Originals stay with the photographer. The Studio uploads copies of up to 3000 px, without the place and other details that cameras write into their files.
 - The cover is chosen by clicking a photo instead of typing a file name.
 - A list of titles can be pasted at once, and Return goes on to the next photo.
 - Importing a folder works for albums of any size on Cloudflare's free plan.
 - The checkbox that makes a photo large is visible again.
-- The importer Worker has to be deployed again: `npm run deploy:importer`.
+- The importer is part of the site's own Worker, so there is only one thing to deploy. To update, put the name of your bucket in `wrangler.jsonc`, remove `studio.importer` from `gallery.config.ts`, and delete the old Worker.
 
 ## 1.0.0
 

@@ -9,10 +9,7 @@ export default defineGallery({
     projectId: '8zsgrbmy',
     dataset: 'production',
     images: cloudflareImages('https://assets.imshao.dev'),
-    studio: {
-      locale: 'zh-TW',
-      importer: 'https://my-photo-blog-importer.qazxsw9295.workers.dev',
-    },
+    studio: { locale: 'zh-TW' },
   }),
 
   // Used until "Site settings" is published in the Studio.

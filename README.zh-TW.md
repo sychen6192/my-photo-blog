@@ -83,32 +83,32 @@ npm run demo
 ```mermaid
 flowchart LR
   Studio["Sanity Studio<br>/admin"] -->|發布| Sanity[(Sanity)]
+  Studio -->|照片| Worker["Worker<br>靜態頁、/api"]
   Sanity -->|webhook| Hook[Deploy Hook]
   Hook --> Build[Workers Builds]
   Sanity -->|相簿、文字| Build
-  Build --> Site[Workers 上的靜態網站]
-  Studio <-->|照片、相機資料| Importer[匯入 Worker]
-  Importer <--> R2[(R2 bucket)]
-  R2 -->|依需要縮圖| Site
+  Build --> Worker
+  Worker --> R2[(R2 bucket)]
+  Worker -->|網頁| Visitors[訪客]
+  R2 -->|照片，依需要縮圖| Visitors
 ```
 
 訪客看到的文字全部來自 Sanity，程式庫裡只有連線資訊。
 
 1. **Sanity。** 在 [sanity.io/manage](https://www.sanity.io/manage) 建立專案，dataset 設成公開。到 _API_ 頁把你的網址和 `http://localhost:4321` 加進 CORS origins，並允許 credentials。
 2. **R2。** 建立 bucket、接上自訂網域，再替那個網域[打開圖片轉換](https://developers.cloudflare.com/images/optimization/transformations/overview/)。
-3. **連線資訊。** 把專案 ID 和 bucket 的網域填進 `gallery.config.ts`。
-4. **匯入 Worker。** 在 `importer/wrangler.jsonc` 填 bucket 名稱，執行 `npm run deploy:importer`，再把它印出的網址填進 `gallery.config.ts`。只有能編輯你 Sanity 專案的人，才能透過它上傳和查看照片，而且它不會覆蓋任何檔案。
-5. **網站。** 在 Cloudflare 後台用你的 repo 建立 Worker，建置指令 `npm run build`，部署指令 `npx wrangler deploy`。
-6. **發布就重建。** 在 Worker 設定裡替 `main` 建立 [Deploy Hook](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/)。到 Sanity 新增 webhook，文件建立、更新、刪除時用 `POST` 呼叫它，filter 填 `_type in ["album", "siteSettings"]`。
+3. **連線資訊。** 把專案 ID 和 bucket 的網域填進 `gallery.config.ts`，bucket 名稱填進 `wrangler.jsonc`。
+4. **網站。** 在 Cloudflare 後台用你的 repo 建立 Worker，建置指令 `npm run build`，部署指令 `npx wrangler deploy`。
+5. **發布就重建。** 在 Worker 設定裡替 `main` 建立 [Deploy Hook](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/)。到 Sanity 新增 webhook，文件建立、更新、刪除時用 `POST` 呼叫它，filter 填 `_type in ["album", "siteSettings"]`。
 
 接著打開網站的 `/admin`：
 
 - **網站設定**：名稱、介紹、關於頁、連結、授權說明、語言和背景顏色。
 - **相簿**：填名稱和網址路徑，把照片拖進來，點一張當封面，然後發布。大約一分鐘後網站就會更新。
 
-照片會原檔上傳、照檔名排序，相機資料直接從檔案讀。上傳到一半斷掉的話，把同一批照片再拖一次，只會補傳缺的。說明可以一張一張打，也可以一次貼上多行文字，一行填一張。照片已經在 bucket 裡的話，也可以整個資料夾匯入。
+照片照檔名排序，相機資料直接從檔案讀。上傳到一半斷掉的話，把同一批照片再拖一次，只會補傳缺的。說明可以一張一張打，也可以一次貼上多行文字，一行填一張。照片已經在 bucket 裡的話，也可以整個資料夾匯入。
 
-訪客看到的是縮圖，但知道檔名的人可以直接打開 bucket 裡的原圖，而相機的檔名是流水號，很好猜。上傳你願意公開的尺寸就好，或是[限制原圖的存取](https://developers.cloudflare.com/images/optimization/transformations/control-origin-access/)。
+**原檔留在你手上。** 放進 bucket 的檔案任何人都能下載，所以 Studio 會先在你的瀏覽器裡把照片縮到長邊 3000 px 再上傳，也不帶拍攝地點這類相機寫進檔案的資料。沒有超過這個大小的照片會直接上傳，不會重新壓縮。要換大小，改 `gallery.config.ts` 的 `studio.uploadSize`。如果你用別的方式放照片進 bucket，請挑願意公開的尺寸。
 
 Cloudflare 免費方案[每月有 5,000 次圖片轉換](https://developers.cloudflare.com/images/pricing/)。一張照片最多用五次，一種尺寸算一次，封面會再多兩次給手機用。
 
@@ -134,16 +134,15 @@ images: {
 
 ## 指令
 
-| 指令                      | 用途                                          |
-| ------------------------- | --------------------------------------------- |
-| `npm run dev`             | 你的網站 `localhost:4321`，Studio 在 `/admin` |
-| `npm run demo`            | 範例網站                                      |
-| `npm run build`           | 把你的網站建置到 `dist/`                      |
-| `npm run check`           | 型別檢查                                      |
-| `npm test`                | 單元測試                                      |
-| `npm run test:e2e`        | 用範例網站跑瀏覽器和無障礙測試                |
-| `npm run format`          | 整理程式碼格式                                |
-| `npm run deploy:importer` | 部署匯入 Worker                               |
+| 指令               | 用途                                          |
+| ------------------ | --------------------------------------------- |
+| `npm run dev`      | 你的網站 `localhost:4321`，Studio 在 `/admin` |
+| `npm run demo`     | 範例網站                                      |
+| `npm run build`    | 把你的網站建置到 `dist/`                      |
+| `npm run check`    | 型別檢查                                      |
+| `npm test`         | 單元測試                                      |
+| `npm run test:e2e` | 用範例網站跑瀏覽器和無障礙測試                |
+| `npm run format`   | 整理程式碼格式                                |
 
 ## 授權
 

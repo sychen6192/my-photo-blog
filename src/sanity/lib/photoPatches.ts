@@ -11,12 +11,12 @@ export interface PhotoLike {
   [field: string]: unknown;
 }
 
-/** What the importer Worker returns for a file. */
+/** What is known about a photo before anyone has edited it. */
 export interface ImportedPhoto extends ExifFields {
   filename: string;
 }
 
-/** Fields the importer fills in and nobody types by hand. */
+/** Fields that come from the file and nobody types by hand. */
 export const MEASURED = ['camera', 'lens', 'exif', 'takenAt', 'width', 'height'] as const;
 type Measured = Partial<Pick<ImportedPhoto, (typeof MEASURED)[number]>>;
 

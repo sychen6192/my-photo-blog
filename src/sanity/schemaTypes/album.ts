@@ -3,7 +3,7 @@ import { BatchPhotoInput } from '../components/BatchPhotoInput';
 import { CoverInput } from '../components/CoverInput';
 import { t } from '../strings';
 
-/** Filled in by the importer, so the Studio only shows them. */
+/** Read from the files, so the Studio only shows them. */
 const measured = (name: 'camera' | 'lens' | 'exif' | 'takenAt') =>
   defineField({ name, title: t[name], type: 'string', readOnly: true });
 const pixels = (name: 'width' | 'height') =>

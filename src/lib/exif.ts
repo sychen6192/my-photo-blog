@@ -1,6 +1,6 @@
 /**
- * Camera data from a photo file. Shared by the build (local albums) and the
- * importer Worker, so it must run in both Node and Workers.
+ * Camera data from a photo file. Shared by the build (local albums), the Studio and
+ * the Worker, so it must run in Node, in browsers and in Workers.
  */
 import exifr from 'exifr';
 

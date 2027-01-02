@@ -7,17 +7,16 @@ Guidance for Claude Code (claude.ai/code) in this repository.
 - `npm run dev`: the owner's gallery at `localhost:4321`, with Sanity Studio at `/admin`
 - `npm run demo`: the sample gallery, which needs no network or accounts
 - `npm run build` / `npm run demo:build`: static build into `dist/`
-- `npm run check`: type checks (on the demo, plus the importer). Expect 0 errors.
-- `npm test`: Vitest, `src/**/*.test.ts` and `importer/**/*.test.ts`
+- `npm run check`: type checks (on the demo, plus the Worker). Expect 0 errors.
+- `npm test`: Vitest, `src/**/*.test.ts` and `worker/**/*.test.ts`
 - `npm run test:e2e`: Playwright and axe on the demo. Set `CHROMIUM_PATH` to use an installed Chromium.
 - `npm run format`: Prettier. CI fails on unformatted code.
-- `npm run deploy:importer`: deploys the importer Worker. Ask first; it is live.
 
 Node 22.23 or newer. `GALLERY_CONFIG=<file>` builds with another config; `scripts/demo.mjs` uses it.
 
 ## Architecture
 
-A static Astro site (`output: 'static'`, no adapter), deployed to Cloudflare Workers as plain assets (`wrangler.jsonc`). There is no server at runtime.
+A static Astro site (`output: 'static'`, no adapter), deployed to Cloudflare Workers as plain assets (`wrangler.jsonc`). Only `/api/*`, which the Studio uses for photos, runs code. A push to `main` deploys both, and it is live: ask first.
 
 **Nothing an owner may want to change is hard-coded.** Texts and settings live in Sanity; `gallery.config.ts` holds the connections, and `site` in it is only a fallback until "Site settings" is published.
 
@@ -27,7 +26,7 @@ A static Astro site (`output: 'static'`, no adapter), deployed to Cloudflare Wor
 2. `src/content.config.ts` defines two collections, `albums` and `site`. Their loaders are in `src/lib/sources/`:
    - `sanity.ts` queries the public dataset over HTTP. Settings come from the document `siteSettings`, field by field on top of the config.
    - `local.ts` reads `content/albums/<slug>/` (`album.md` and images) and `content/about.md`.
-3. `src/lib/inspect.ts` measures every photo (shape, average colour). Results are cached in the content store until a photo changes. Hosted photos are measured on a 400px copy; sizes stored by the importer win.
+3. `src/lib/inspect.ts` measures every photo (shape, average colour). Results are cached in the content store until a photo changes. Hosted photos are measured on a 400px copy; sizes stored by the Studio win.
 4. Pages call `getAlbums()` (`src/lib/albums.ts`) and `getSite()` (`src/lib/site.ts`). Never read `gallery.site` in a page.
 
 Publishing in Sanity calls a Cloudflare Deploy Hook on `main`, which rebuilds the site.
@@ -51,9 +50,13 @@ The Studio refuses changes while it has no live connection (`onChange` throws), 
 
 Field names are part of the live data. Add fields, do not rename or remove them.
 
-### Importer
+### Worker
 
-`importer/` is a separate Worker bound to the R2 bucket. It lists a folder, reads the camera data from the first 128 KB of a photo, and stores new photos, one per request because the free plan allows 10 ms of CPU time. It never replaces a file. Only editors get an answer: `src/sanity/lib/bucket.ts` leaves a ticket in Sanity, and the Worker looks for it (`src/lib/ticket.ts`). Keep it that way, because folders can hold photos that are not published yet. The Worker takes the project ID from `gallery.config.ts` when it is deployed, and shares `src/lib/exif.ts` with the local source.
+`worker/index.ts` connects the Studio with the R2 bucket. It lists a folder, reads the camera data from the first 128 KB of a photo, and stores new photos, one per request because the free plan allows 10 ms of CPU time. It never replaces a file. Only editors get an answer: `src/sanity/lib/bucket.ts` leaves a ticket in Sanity, and the Worker looks for it (`src/lib/ticket.ts`). Keep it that way, because folders can hold photos that are not published yet.
+
+The bucket is public, so originals must not go there. `src/sanity/lib/prepare.ts` scales photos down in the browser (`studio.uploadSize`) and leaves their metadata out. The camera data is read from the original before that, with `src/lib/exif.ts`.
+
+`astro dev` does not run the Worker. It passes `/api` on to the live site.
 
 ## Design rules
 

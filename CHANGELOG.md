@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 3.1.0
 
 - New icons everywhere, from [Phosphor](https://phosphoricons.com).
 - The icon of the site is larger on its tile and sharp on every screen. Phones have one for their home screen now.

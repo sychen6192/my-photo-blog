@@ -110,7 +110,7 @@ flowchart LR
 
 **原檔留在你手上。** 放進 bucket 的檔案任何人都能下載，所以 Studio 會先在你的瀏覽器裡把照片縮到長邊 3000 px 再上傳，也不帶拍攝地點這類相機寫進檔案的資料。沒有超過這個大小的照片會直接上傳，不會重新壓縮。要換大小，改 `gallery.config.ts` 的 `studio.uploadSize`。如果你用別的方式放照片進 bucket，請挑願意公開的尺寸。
 
-Cloudflare 免費方案[每月有 5,000 次圖片轉換](https://developers.cloudflare.com/images/pricing/)。一張照片最多用五次，一種尺寸算一次，封面會再多兩次給手機用。
+Cloudflare 免費方案[每月有 5,000 次圖片轉換](https://developers.cloudflare.com/images/pricing/)。一張照片最多用七次：五種尺寸、一張分享預覽，還有建置時量測用的小圖。封面會再多兩次給手機用。算起來大約夠 700 張照片。
 
 ### 換別的圖片服務
 

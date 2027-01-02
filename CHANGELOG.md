@@ -2,9 +2,15 @@
 
 ## Unreleased
 
-- The home page shows every photo. One large cover opens it, another one on every visit, and below it hang all albums, newest first, with little space between the photos.
-- Photos open in the viewer right from the home page, and it goes on from one album to the next.
-- On the home page the header stays at the top and names the album on screen.
+A new layout, modelled on [Sam Becker’s photos](https://photos.sambecker.com).
+
+- The home page shows every photo, one after the other, large and with a label beside it: title, camera, lens, album, settings, date, and the colours of the photo as a thin line.
+- There are two new pages, a grid of all photos (`/grid/`) and a list of the albums (`/albums/`). Three icons at the top of every page lead to them. The header makes room while you scroll down and is back as soon as you scroll up.
+- An album hangs in rows of four, two on a phone, with hardly any space in between.
+- The page of a photo has its data beside it and the next twelve photos below. Escape leads back to the album.
+- Large photos open the viewer. From the home page it goes on from one album to the next. On the page of a photo it closes on the page of the one you stopped at.
+- After a reload with the viewer open, the back button no longer shows the wrong page.
+- New typefaces: IBM Plex Mono for everything, and Instrument Serif or Noto Serif JP for the titles of photos.
 
 ## 2.0.0
 

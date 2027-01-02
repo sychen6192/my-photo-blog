@@ -4,18 +4,21 @@
 
 給攝影師用的開源相簿網站。純靜態、速度快，照片的顏色原樣呈現。
 
-![cloud.filmz 首頁：深色的牆上掛著一張大照片，旁邊是網站的名字，下面依相簿排著一張接一張的照片](docs/home.jpg)
+![cloud.filmz 首頁：白牆上掛著一張大照片，旁邊的說明卡寫著標題、相機、鏡頭、拍攝參數和日期](docs/home.jpg)
 
 實際網站：[gallery.imshao.dev](https://gallery.imshao.dev)
 
 ## 特色
 
-- **一進來就看到照片。** 首頁最上面是一張大封面，每次來都換一張。往下就是所有照片，依相簿分組，一張接一張。
-- **排得剛好的照片牆。** 橫幅直幅怎麼混、螢幕多大，每排都排得整齊。照片不裁切，也不打亂你排的順序。
-- **好用的檢視器。** 黑暗中只有一張照片，圖說在下方，沒有東西蓋在照片上。可以滑動、雙指縮放、用方向鍵切換。網址跟著照片走，每一張都能單獨分享，返回鍵也正常。
+- **一次看一張。** 首頁的每張照片都夠大、完整，標題、相機、鏡頭和拍攝參數寫在旁邊的說明卡上。
+- **三種看法。** 一張一張看、排成格子看、照相簿看，用最上面的三個圖示切換。
+- **排得剛好的照片牆。** 相簿裡橫幅直幅怎麼混，每排都排得整齊。照片不裁切，也不打亂你排的順序。
+- **每張照片都有自己的頁面**，可以分享，也可以一張一張翻，下面接著後面的照片。
+- **好用的檢視器。** 黑暗中只有一張照片，圖說在下方，沒有東西蓋在照片上。可以滑動、雙指縮放、用方向鍵切換。網址跟著照片走，返回鍵也正常。
+- **照片自己的顏色**，是說明卡上的一條細線，建置網站時就算好。
 - **亮的展場或暗房。** 訪客第一次來時看到哪一種由你決定，他們也可以自己切換。
-- **真正的標題字體。** 中日英文標題都用細明體，每一頁只帶用得到的字，幾 KB 就夠，不用載入 8 MB。
-- **自動讀拍攝資訊。** 相機、鏡頭、拍攝參數、日期，訪客想看時才打開。不會讀 GPS 位置。
+- **真正的標題字體。** 英文用 Instrument Serif，中日文用細明體，每一頁只帶用得到的字，不用載入 8 MB。
+- **自動讀拍攝資訊。** 相機、鏡頭、拍攝參數、日期。不會讀 GPS 位置。
 - **可以談授權。** 每張照片都帶版權和授權資料，支援 Google 圖片的「可授權」標記，也能放詢問連結。
 - **人人可用。** 支援鍵盤和螢幕閱讀器，每次改動都用 axe 檢查。關掉 JavaScript 也能看。
 - 介面有繁體中文、日文、英文，內建 RSS、sitemap 和分享預覽。
@@ -63,7 +66,7 @@ npm run demo
    photos:
      DSCF3232.JPG:
        title: 櫻花樹下的戀人
-       featured: true # 自己占一整列
+       featured: true # 自己占一排
      DSCF3263.JPG:
        alt: 藍天下的粉紅色櫻花
    ---
@@ -125,8 +128,8 @@ images: {
 ## 改外觀
 
 - **顏色和尺寸**：`src/styles/global.css` 最上面的變數，理由寫在 [DESIGN.md](DESIGN.md)。
-- **標題字體**：安裝任何含 TTF 或 OTF 的字體套件，再改 `src/lib/display-font.ts` 的 `FONT`。
-- **相簿頁的節奏**：`src/lib/wall.ts` 的 `NARROW`、`MEDIUM` 和 `WIDE`。
+- **標題字體**：英文的在同一個檔案最上面。中日文的話，安裝任何含 TTF 或 OTF 的字體套件，再改 `src/lib/display-font.ts` 的 `FONT`。
+- **一排放幾張照片**：`src/lib/wall.ts` 的 `WALL`。
 - **文字和語言**：`src/lib/i18n.ts`。
 
 ## 指令
@@ -147,7 +150,8 @@ images: {
 
 - **照片**：gallery.imshao.dev 和截圖裡的照片屬於 © cloud.filmz，不在授權範圍內。
 - **範例圖片**：`content/albums` 裡的圖和拍攝資訊都是程式產生的，屬於公眾領域（[CC0](https://creativecommons.org/publicdomain/zero/1.0/)）。
-- **字體**：Noto Serif JP、Inter 和 DM Mono，採用 [SIL Open Font License](https://openfontlicense.org)。
+- **字體**：IBM Plex Mono、Instrument Serif 和 Noto Serif JP，採用 [SIL Open Font License](https://openfontlicense.org)。
+- **版型**：參考 [Sam Becker 的相簿](https://photos.sambecker.com)，程式和圖示都是這個專案自己寫的。
 - **檢視器**：[PhotoSwipe](https://photoswipe.com)，MIT 授權。
 
 歡迎貢獻，請看 [CONTRIBUTING.md](CONTRIBUTING.md)。

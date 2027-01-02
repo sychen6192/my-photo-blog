@@ -26,21 +26,25 @@ A static Astro site (`output: 'static'`, no adapter), deployed to Cloudflare Wor
 2. `src/content.config.ts` defines two collections, `albums` and `site`. Their loaders are in `src/lib/sources/`:
    - `sanity.ts` queries the public dataset over HTTP. Settings come from the document `siteSettings`, field by field on top of the config.
    - `local.ts` reads `content/albums/<slug>/` (`album.md` and images) and `content/about.md`.
-3. `src/lib/inspect.ts` measures every photo (shape, average colour). Results are cached in the content store until a photo changes. Hosted photos are measured on a 400px copy; sizes stored by the Studio win.
+3. `src/lib/inspect.ts` measures every photo (shape, average colour, strongest colours). Results are cached in the content store until a photo changes. Hosted photos are measured on a 400px copy; sizes stored by the Studio win.
 4. Pages call `getAlbums()` (`src/lib/albums.ts`) and `getSite()` (`src/lib/site.ts`). Never read `gallery.site` in a page.
 
 Publishing in Sanity calls a Cloudflare Deploy Hook on `main`, which rebuilds the site.
 
 ### Pages
 
-- `/`: one large cover (`Opening.astro`), another one on every visit, then every photo of every album, newest album first (`date`, or else when the album was created). A short script picks the cover before the first paint. `src/scripts/home.ts` names the album that is on screen in the header, which stays at the top on this page only
-- `/albums/<slug>/`: the title and introduction, the photos, then a link to the next album. `src/lib/wall.ts` finds the rows for each kind of screen at build time, `ALBUM` here and `HOME` on the home page; CSS variables on each `Frame` carry the widths
-- `/albums/<slug>/<photo>/`: one page per photo, and the target of every shared link
-- `/rss.xml`, `/robots.txt`: generated
+- `/`: every photo of every album, large and one after the other, newest album first (`date`, or else when the album was created). The label (`Label.astro`) stands to the right and to the left of them in turns
+- `/grid/`: the same photos small and whole, in squares
+- `/albums/`: the description of the site, a few facts and the covers
+- `/albums/<slug>/`: the introduction, then the photos in rows (`Wall.astro`). `src/lib/wall.ts` finds the rows at build time, and CSS variables on each photo carry the widths
+- `/albums/<slug>/<photo>/`: one page per photo with the next twelve below it, and the target of every shared link
+- `/fonts/<hash>.woff2`, `/rss.xml`, `/robots.txt`: generated
 
-The viewer (`src/scripts/viewer.ts`, PhotoSwipe) opens on top of the page, for all photos inside `Viewer.astro`, and keeps the address in step with the photo. Camera data comes from `data-camera` on each `Frame` and stays closed until a visitor asks for it. A hidden copy of the label measures the room each photo's text needs, so the text never touches the photo.
+The viewer (`src/scripts/viewer.ts`, PhotoSwipe) opens on top of the page. `data-enlarge` marks the photos that open it, and `data-slide` (`src/lib/slide.ts`) those it goes through, which on the page of a photo is the whole album. It keeps the address in step with the photo, and closes on the page of a photo that is not large on this one. Camera data comes from `data-camera` and stays closed until a visitor asks for it. A hidden copy of the label measures the room each photo's text needs, so the text never touches the photo.
 
-`src/lib/display-font.ts` cuts the title typeface down to the characters in a page's `display` prop and inlines it. Text set in `--serif` that is missing from that prop falls back to a system font.
+`src/lib/display-font.ts` cuts the Japanese and Chinese title typeface down to the characters in a page's `display` prop. One title is inlined, and those of a whole gallery come as a file. A `.title` that is missing from that prop falls back to a system font. The Latin title typeface is in `global.css`.
+
+`src/lib/palette.ts` finds the colours on a photo's label at build time. Raise `EDITION` in `inspect.ts` whenever that or anything else it measures changes.
 
 The setting `theme` is what visitors see first. They can switch it in `Header.astro`, and a script in the head of `Base.astro` applies their choice before the first paint.
 
@@ -62,12 +66,12 @@ The bucket is public, so originals must not go there. `src/sanity/lib/prepare.ts
 
 ## Design rules
 
-`DESIGN.md` has the values and the reasons.
+The layout follows [photos.sambecker.com](https://photos.sambecker.com), which the owner chose. Look there before adding something of your own. `DESIGN.md` has the values, the reasons and the differences.
 
-- Two themes: a gallery wall (`light`) and a darkroom (`dark`, which this gallery opens with). The photographs are the only colour. The viewer is dark in both.
-- No filters, rounded corners, shadows or accent colour. Nothing lies over a photo, no text and no shade. Under the pointer it gets a thin line around it, no more. The one exception is the grey light behind the large photo of a dark home page.
+- Two themes: a gallery wall (`light`, which this gallery opens with) and a darkroom (`dark`). The photographs are the only colour, and the thin line on a label shows theirs. The viewer is dark in both.
+- No filters, rounded corners, shadows or accent colour. Nothing lies over a photo, no text and no shade. Under the pointer it gets a thin line around it, no more.
 - Photos are never cropped, covers included, and those in an album keep their order.
-- Titles are set in light Mincho, those on the home page in semi-bold Inter. Dates, counts and camera data are set in DM Mono, everything else in Inter and the system's own font. No other typefaces.
+- The titles of photos are set in Instrument Serif, and in light Mincho for Japanese and Chinese. Everything else is set in IBM Plex Mono and the system's own font. No other typefaces.
 - Every control is at least 44px high and has a visible focus. Motion respects `prefers-reduced-motion`.
-- Colours, spacing (`--space-*`), type (`font: var(--type-*)`) and easing are variables in `src/styles/global.css`. Use them, and nothing in between. Plain CSS, no framework. Layouts change at 760px and 1200px, and the rows on the home page also at 1680px. Check 390, 768 and 1440px in both themes.
+- Colours, spacing (`--space-*`), type (`font: var(--type-*)`) and easing are variables in `src/styles/global.css`. Use them, and nothing in between. Plain CSS, no framework. Layouts change at 760px and 1200px. Check 390, 768 and 1440px in both themes.
 - Visitor-facing text goes in `src/lib/i18n.ts` in every language.

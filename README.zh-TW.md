@@ -4,18 +4,18 @@
 
 給攝影師用的開源相簿網站。純靜態、速度快，照片的顏色原樣呈現。
 
-![cloud.filmz 首頁：神戶港的夜景填滿整個畫面，左下是細明體的相簿標題](docs/home.jpg)
+![cloud.filmz 首頁：暖白色的頁面上，相簿封面一大一小成對掛著，下方是細明體的標題](docs/home.jpg)
 
 實際網站：[gallery.imshao.dev](https://gallery.imshao.dev)
 
 ## 特色
 
-- **相簿像電影一樣開場。** 封面填滿整個螢幕，手機也是，往下滑時下一本會蓋上來。
-- **沒有空隙的照片牆。** 大圖小圖輪流出現，橫幅直幅怎麼混都排得整齊。相簿裡的照片不裁切，也不打亂你排的順序。
-- **好用的檢視器。** 可以滑動、雙指縮放、用方向鍵切換。網址跟著照片走，每一張都能單獨分享，返回鍵也正常。
-- **黑底或白底。** 一個設定，整個網站跟著換。
+- **相簿像掛在牆上的作品。** 封面一大一小成對排列，都是照片原本的比例。
+- **有節奏的照片牆。** 兩張大的接三張小的，橫幅直幅怎麼混都排得整齊。照片不裁切，也不打亂你排的順序。
+- **好用的檢視器。** 黑暗中只有一張照片，圖說在下方，沒有東西蓋在照片上。可以滑動、雙指縮放、用方向鍵切換。網址跟著照片走，每一張都能單獨分享，返回鍵也正常。
+- **亮的展場或暗房。** 訪客第一次來時看到哪一種由你決定，他們也可以自己切換。
 - **真正的標題字體。** 中日英文標題都用細明體，每一頁只帶用得到的字，幾 KB 就夠，不用載入 8 MB。
-- **自動讀相機資料。** 拍攝參數、相機、鏡頭、日期。不會讀 GPS 位置。
+- **自動讀拍攝資訊。** 相機、鏡頭、拍攝參數、日期，訪客想看時才打開。不會讀 GPS 位置。
 - **可以談授權。** 每張照片都帶版權和授權資料，支援 Google 圖片的「可授權」標記，也能放詢問連結。
 - **人人可用。** 支援鍵盤和螢幕閱讀器，每次改動都用 axe 檢查。關掉 JavaScript 也能看。
 - 介面有繁體中文、日文、英文，內建 RSS、sitemap 和分享預覽。
@@ -124,9 +124,9 @@ images: {
 
 ## 改外觀
 
-- **顏色和尺寸**：`src/styles/global.css` 最上面的變數。
+- **顏色和尺寸**：`src/styles/global.css` 最上面的變數，理由寫在 [DESIGN.md](DESIGN.md)。
 - **標題字體**：安裝任何含 TTF 或 OTF 的字體套件，再改 `src/lib/display-font.ts` 的 `FONT`。
-- **相簿頁的節奏**：`src/lib/wall.ts` 的 `WIDE` 和 `NARROW`。
+- **相簿頁的節奏**：`src/lib/wall.ts` 的 `NARROW`、`MEDIUM` 和 `WIDE`。
 - **文字和語言**：`src/lib/i18n.ts`。
 
 ## 指令
@@ -147,7 +147,7 @@ images: {
 
 - **照片**：gallery.imshao.dev 和截圖裡的照片屬於 © cloud.filmz，不在授權範圍內。
 - **範例圖片**：`content/albums` 裡的圖和拍攝資訊都是程式產生的，屬於公眾領域（[CC0](https://creativecommons.org/publicdomain/zero/1.0/)）。
-- **字體**：Noto Serif JP 和 Inter，採用 [SIL Open Font License](https://openfontlicense.org)。
+- **字體**：Noto Serif JP、Inter 和 DM Mono，採用 [SIL Open Font License](https://openfontlicense.org)。
 - **檢視器**：[PhotoSwipe](https://photoswipe.com)，MIT 授權。
 
 歡迎貢獻，請看 [CONTRIBUTING.md](CONTRIBUTING.md)。

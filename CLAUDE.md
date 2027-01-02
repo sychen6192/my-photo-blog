@@ -38,7 +38,7 @@ Publishing in Sanity calls a Cloudflare Deploy Hook on `main`, which rebuilds th
 - `/albums/<slug>/<photo>/`: one page per photo, and the target of every shared link
 - `/rss.xml`, `/robots.txt`: generated
 
-The viewer (`src/scripts/viewer.ts`, PhotoSwipe) opens on top of the album page and keeps the address in step with the photo. Its camera data comes from `data-camera` on each `Frame` and stays closed until a visitor asks for it. A hidden copy of the label measures the room each photo's text needs, so the text never touches the photo.
+The viewer (`src/scripts/viewer.ts`, PhotoSwipe) opens on top of the album page and keeps the address in step with the photo. Camera data comes from `data-camera` on each `Frame` and stays closed until a visitor asks for it. A hidden copy of the label measures the room each photo's text needs, so the text never touches the photo.
 
 `src/lib/display-font.ts` cuts the title typeface down to the characters in a page's `display` prop and inlines it. Text set in `--serif` that is missing from that prop falls back to a system font.
 
@@ -62,7 +62,7 @@ The bucket is public, so originals must not go there. `src/sanity/lib/prepare.ts
 
 ## Design rules
 
-`DESIGN.md` has the values, the reasons and the order of the redesign that is under way.
+`DESIGN.md` has the values and the reasons.
 
 - Two themes: a gallery wall (`light`, the default) and a darkroom (`dark`). The photographs are the only colour. The viewer is dark in both.
 - No filters, rounded corners, shadows or accent colour. Nothing lies over a photo, no text and no shade. Under the pointer it gets a thin line around it, no more.

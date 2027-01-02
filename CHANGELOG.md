@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.0.0
+
+A new design: quiet type, plenty of room, and nothing on top of a photo.
+
+- The home page shows the albums in pairs, a large cover beside a small one. Covers are no longer cropped to fill the screen.
+- Photos hang in rows of two large and three small ones, with a narrow gap between them.
+- There are two themes, a light wall and a darkroom. "Background" in the site settings decides what visitors see first, and they can switch. Without that setting a gallery now starts out light; it used to be dark.
+- The viewer shows whole captions. Camera data opens with the `I` key or the button beside the cross, and stays open from photo to photo.
+- Converted focal lengths say so, for example `41mm equiv.`.
+- On a phone, a tap right after a swipe is no longer lost, and screen readers can step through the photos.
+- Each album needs two fewer image transformations. If you wrote your own `images.url`, it no longer gets a `height`.
+
 ## 1.1.0
 
 - Photos can be dropped into an album in the Studio. Before, they had to be uploaded to the bucket in the Cloudflare dashboard first.

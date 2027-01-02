@@ -15,7 +15,7 @@ export default defineGallery({
   // Used until "Site settings" is published in the Studio.
   site: {
     name: 'cloud.filmz',
-    description: 'Fujifilm X-T50 street photography journal — Tokyo, Taipei, and beyond.',
+    description: 'Fujifilm X-T50で撮った、旅と街の写真。',
     owner: 'cloud.filmz',
     locale: 'ja',
   },

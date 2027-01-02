@@ -45,13 +45,15 @@ The viewer (`src/scripts/viewer.ts`, PhotoSwipe) opens on top of the album page 
 
 ### Studio
 
-Schema in `src/sanity/schemaTypes/`: `album`, and `siteSettings`, a single document. Labels are in `src/sanity/strings.ts` (en, zh-TW). `BatchPhotoInput` replaces the default list for `album.photos`; its logic is in `src/sanity/lib/photoPatches.ts` and tested.
+Schema in `src/sanity/schemaTypes/`: `album`, and `siteSettings`, a single document. Labels are in `src/sanity/strings.ts` (en, zh-TW). `BatchPhotoInput` replaces the default list for `album.photos`, with `AddPhotos` for uploads above it, and `CoverInput` shows the album's photos to choose from. Their logic is in `src/sanity/lib/` and tested. The Studio resets form elements, so give a native checkbox its `appearance` back.
+
+The Studio refuses changes while it has no live connection (`onChange` throws), which a large upload can cause. `AddPhotos` holds photos back until it is there again.
 
 Field names are part of the live data. Add fields, do not rename or remove them.
 
 ### Importer
 
-`importer/` is a separate Worker bound to the R2 bucket. `POST /import?prefix=izu/` lists a folder with the camera data from the first 128 KB of each file. Only editors get an answer: `src/sanity/lib/importFolder.ts` leaves a ticket in Sanity, and the Worker looks for it (`src/lib/ticket.ts`). Keep it that way, because folders can hold photos that are not published yet. The Worker takes the project ID from `gallery.config.ts` when it is deployed, and shares `src/lib/exif.ts` with the local source.
+`importer/` is a separate Worker bound to the R2 bucket. It lists a folder, reads the camera data from the first 128 KB of a photo, and stores new photos, one per request because the free plan allows 10 ms of CPU time. It never replaces a file. Only editors get an answer: `src/sanity/lib/bucket.ts` leaves a ticket in Sanity, and the Worker looks for it (`src/lib/ticket.ts`). Keep it that way, because folders can hold photos that are not published yet. The Worker takes the project ID from `gallery.config.ts` when it is deployed, and shares `src/lib/exif.ts` with the local source.
 
 ## Design rules
 

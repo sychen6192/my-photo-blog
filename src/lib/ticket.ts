@@ -9,8 +9,8 @@
  * So there is no password to set up, and no Sanity login leaves the Studio.
  */
 
-/** A ticket that was left behind stops working after five minutes. */
-export const TICKET_LIFETIME = 5 * 60 * 1000;
+/** A ticket that was left behind stops working after an hour, long enough to upload an album. */
+export const TICKET_LIFETIME = 60 * 60 * 1000;
 
 /** ID of the document that vouches for a secret. */
 export async function ticketId(secret: string): Promise<string> {

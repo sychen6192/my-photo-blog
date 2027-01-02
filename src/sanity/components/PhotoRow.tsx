@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import gallery from '#gallery';
-import { captionValue, type PhotoLike } from '../lib/photoPatches';
+import { captionValue, pastedTitles, type PhotoLike } from '../lib/photoPatches';
 import { t } from '../strings';
+import { accent, border, field } from './styles';
+import { thumbnail } from './thumbnail';
 
 /** How long after the last key press a title is saved. One patch per letter would be too many. */
 const COMMIT_DELAY_MS = 400;
@@ -11,12 +12,13 @@ export interface PhotoRowProps {
   isFirst: boolean;
   isLast: boolean;
   onCaptionCommit: (key: string, value: string | undefined) => void;
+  onCaptionsPaste: (key: string, titles: string[]) => void;
   onFeature: (key: string, featured: boolean) => void;
   onRemove: (key: string) => void;
   onMove: (key: string, direction: -1 | 1) => void;
 }
 
-const border = '1px solid var(--card-border-color, #333)';
+const line = `1px solid ${border.color}`;
 const muted = 'var(--card-muted-fg-color, #aaa)';
 
 const styles = {
@@ -25,7 +27,7 @@ const styles = {
     gap: 12,
     alignItems: 'flex-start',
     padding: '10px 0',
-    borderBottom: border,
+    borderBottom: line,
   },
   thumb: {
     display: 'flex',
@@ -39,23 +41,15 @@ const styles = {
     color: muted,
     fontSize: 11,
   },
-  caption: {
-    boxSizing: 'border-box',
-    width: '100%',
-    marginTop: 6,
-    padding: '6px 10px',
-    border,
-    borderRadius: 4,
-    background: 'var(--card-bg-color, #1a1a1a)',
-    color: 'var(--card-fg-color, #fff)',
-    fontSize: 14,
-  },
+  caption: { ...field, width: '100%', marginTop: 6 },
   meta: { color: muted, fontSize: 11, wordBreak: 'break-all' },
-  check: { display: 'inline-flex', gap: 6, alignItems: 'center', marginTop: 6, fontSize: 12 },
+  check: { display: 'inline-flex', gap: 6, alignItems: 'center', marginTop: 6, fontSize: 13 },
+  /** The Studio's own styles take the box away. */
+  box: { appearance: 'auto', width: 16, height: 16, margin: 0, accentColor: accent },
   button: {
     width: 28,
     height: 28,
-    border,
+    border: line,
     borderRadius: 4,
     background: 'transparent',
     color: 'var(--card-fg-color, #fff)',
@@ -66,7 +60,8 @@ const styles = {
 } satisfies Record<string, React.CSSProperties>;
 
 export function PhotoRow(props: PhotoRowProps) {
-  const { photo, isFirst, isLast, onCaptionCommit, onFeature, onRemove, onMove } = props;
+  const { photo, isFirst, isLast, onFeature, onRemove, onMove } = props;
+  const { onCaptionCommit, onCaptionsPaste } = props;
   const key = photo._key ?? '';
   const filename = photo.filename ?? '';
   const title = typeof photo.title === 'string' ? photo.title : undefined;
@@ -109,17 +104,31 @@ export function PhotoRow(props: PhotoRowProps) {
     commit(draft);
   };
 
-  const thumbnail =
-    filename && gallery.source.type === 'sanity'
-      ? gallery.source.images.url(filename, { width: 400 })
-      : undefined;
+  /** A list of titles goes to this photo and the ones after it, one line each. */
+  const handlePaste = (event: React.ClipboardEvent<HTMLInputElement>) => {
+    const titles = pastedTitles(event.clipboardData.getData('text'));
+    if (titles.length < 2) return;
+    event.preventDefault();
+    clearTimeout(timer.current);
+    onCaptionsPaste(key, titles);
+  };
+
+  /** Return goes on to the next photo, but not while it confirms a word in an input method. */
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    // Safari has finished the word by now, and only the code 229 gives it away.
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.keyCode === 229) return;
+    const row = event.currentTarget.closest('[data-photo]');
+    row?.nextElementSibling?.querySelector<HTMLInputElement>('input')?.focus();
+  };
+
+  const thumb = filename ? thumbnail(filename) : undefined;
   const meta = [photo.camera, photo.lens, photo.exif].filter(Boolean).join(', ');
 
   return (
-    <div style={styles.row}>
-      {thumbnail && !thumbFailed ? (
+    <div style={styles.row} data-photo>
+      {thumb && !thumbFailed ? (
         <img
-          src={thumbnail}
+          src={thumb}
           alt={title ?? filename}
           loading="lazy"
           style={styles.thumb}
@@ -137,12 +146,15 @@ export function PhotoRow(props: PhotoRowProps) {
           value={draft}
           onChange={handleChange}
           onBlur={handleBlur}
+          onKeyDown={handleKeyDown}
+          onPaste={handlePaste}
           placeholder={t.caption}
           aria-label={t.captionFor(filename)}
         />
         <label style={styles.check} title={t.featuredHelp}>
           <input
             type="checkbox"
+            style={styles.box}
             checked={photo.featured === true}
             onChange={(event) => onFeature(key, event.target.checked)}
           />

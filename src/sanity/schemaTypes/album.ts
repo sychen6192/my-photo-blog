@@ -1,5 +1,6 @@
 import { defineArrayMember, defineField, defineType } from 'sanity';
 import { BatchPhotoInput } from '../components/BatchPhotoInput';
+import { CoverInput } from '../components/CoverInput';
 import { t } from '../strings';
 
 /** Filled in by the importer, so the Studio only shows them. */
@@ -29,13 +30,19 @@ export const album = defineType({
     }),
     defineField({ name: 'date', title: t.date, type: 'date', description: t.dateHelp }),
     defineField({ name: 'location', title: t.location, type: 'string' }),
-    defineField({ name: 'coverImage', title: t.cover, type: 'string', description: t.coverHelp }),
     defineField({
       name: 'description',
       title: t.description,
       type: 'array',
       description: t.descriptionHelp,
       of: [{ type: 'block' }],
+    }),
+    defineField({
+      name: 'coverImage',
+      title: t.cover,
+      type: 'string',
+      description: t.coverHelp,
+      components: { input: CoverInput },
     }),
     defineField({
       name: 'photos',

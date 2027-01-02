@@ -1,113 +1,14 @@
-/** The photo list of an album in the Studio: imports whole folders and edits titles in place. */
-import React, { useCallback, useState } from 'react';
-import { insert, set, setIfMissing, unset, useClient, type ArrayOfObjectsInputProps } from 'sanity';
-import gallery from '#gallery';
-import { importFolder } from '../lib/importFolder';
-import { mergeImport, moveTarget, type ImportedPhoto, type PhotoLike } from '../lib/photoPatches';
+/** The photo list of an album in the Studio: adds many photos at once and edits titles in place. */
+import { useCallback } from 'react';
+import { insert, set, unset, type ArrayOfObjectsInputProps } from 'sanity';
+import { moveTarget, type PhotoLike } from '../lib/photoPatches';
 import { t } from '../strings';
+import { AddPhotos } from './AddPhotos';
 import { PhotoRow } from './PhotoRow';
+import { note } from './styles';
 
-const IMPORTER_KEY = 'photoBlog.importerUrl';
-const defaultImporter = gallery.source.type === 'sanity' ? gallery.source.studio.importer : '';
-
-const border = '1px solid var(--card-border-color, #333)';
-const muted = 'var(--card-muted-fg-color, #aaa)';
-
-const styles = {
-  box: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 8,
-    marginBottom: 12,
-    padding: 12,
-    border,
-    borderRadius: 4,
-  },
-  input: {
-    boxSizing: 'border-box',
-    minWidth: 0,
-    padding: '6px 10px',
-    border,
-    borderRadius: 4,
-    background: 'var(--card-bg-color, #1a1a1a)',
-    color: 'var(--card-fg-color, #fff)',
-    fontSize: 14,
-  },
-  button: {
-    padding: '6px 14px',
-    border: 'none',
-    borderRadius: 4,
-    background: '#2276fc',
-    color: '#fff',
-    fontSize: 13,
-    whiteSpace: 'nowrap',
-    cursor: 'pointer',
-  },
-  note: { color: muted, fontSize: 13 },
-} satisfies Record<string, React.CSSProperties>;
-
-function storedImporter(): string {
-  try {
-    return localStorage.getItem(IMPORTER_KEY) ?? defaultImporter;
-  } catch {
-    return defaultImporter;
-  }
-}
-
-/** Leaves out the fields that have no place in the document. */
-function toItem({ filename, title, camera, lens, exif, takenAt, width, height }: ImportedPhoto) {
-  const fields = { filename, title, camera, lens, exif, takenAt, width, height };
-  return {
-    _key: crypto.randomUUID(),
-    _type: 'photo',
-    ...Object.fromEntries(Object.entries(fields).filter(([, value]) => value != null)),
-  };
-}
-
-export function BatchPhotoInput({ onChange, value }: ArrayOfObjectsInputProps) {
-  const client = useClient({ apiVersion: '2026-06-01' });
+export function BatchPhotoInput({ onChange, readOnly, value }: ArrayOfObjectsInputProps) {
   const photos = (value ?? []) as PhotoLike[];
-  const [importer, setImporter] = useState(storedImporter);
-  const [folder, setFolder] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState('');
-
-  const handleImporter = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setImporter(event.target.value);
-    try {
-      localStorage.setItem(IMPORTER_KEY, event.target.value);
-    } catch {
-      // Storage is blocked: the address lasts until the page closes.
-    }
-  };
-
-  const handleImport = async () => {
-    const address = importer.trim();
-    const prefix = folder.trim();
-    if (!address) return setMessage(t.needImporter);
-    if (!prefix) return setMessage(t.needFolder);
-
-    setBusy(true);
-    setMessage(t.importing);
-    try {
-      const files = await importFolder(client, address, prefix);
-      if (!files.length) return setMessage(t.nothingFound(prefix));
-
-      const { added, filled } = mergeImport(photos, files);
-      onChange([
-        setIfMissing([]),
-        ...filled.flatMap(({ key, fields }) =>
-          Object.entries(fields).map(([name, field]) => set(field, [{ _key: key }, name])),
-        ),
-        ...(added.length ? [insert(added.map(toItem), 'after', [-1])] : []),
-      ]);
-      setMessage(t.imported(added.length, filled.length));
-    } catch (error) {
-      setMessage(t.importFailed(error instanceof Error ? error.message : String(error)));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const handleCaptionCommit = useCallback(
     (key: string, caption: string | undefined) => {
@@ -116,6 +17,19 @@ export function BatchPhotoInput({ onChange, value }: ArrayOfObjectsInputProps) {
       onChange(caption === undefined ? unset(path) : set(caption, path));
     },
     [onChange],
+  );
+
+  const handleCaptionsPaste = useCallback(
+    (key: string, titles: string[]) => {
+      const start = photos.findIndex((photo) => photo._key === key);
+      onChange(
+        titles.flatMap((title, i) => {
+          const _key = photos[start + i]?._key;
+          return _key ? [set(title, [{ _key }, 'title'])] : [];
+        }),
+      );
+    },
+    [onChange, photos],
   );
 
   const handleFeature = useCallback(
@@ -151,40 +65,8 @@ export function BatchPhotoInput({ onChange, value }: ArrayOfObjectsInputProps) {
 
   return (
     <div>
-      <div style={styles.box}>
-        <label style={{ ...styles.note, fontSize: 12 }}>
-          {t.importer}
-          <input
-            style={{ ...styles.input, width: '100%', marginTop: 4 }}
-            type="url"
-            value={importer}
-            onChange={handleImporter}
-            placeholder="https://my-photo-blog-importer.example.workers.dev"
-          />
-        </label>
-        <div style={{ display: 'flex', gap: 6 }}>
-          <input
-            style={{ ...styles.input, flex: 1 }}
-            value={folder}
-            onChange={(event) => setFolder(event.target.value)}
-            placeholder={t.folder}
-            aria-label={t.folder}
-          />
-          <button
-            type="button"
-            style={{ ...styles.button, opacity: busy ? 0.6 : 1 }}
-            onClick={handleImport}
-            disabled={busy}
-          >
-            {t.import}
-          </button>
-        </div>
-        <div style={styles.note} role="status">
-          {message}
-        </div>
-      </div>
-
-      <div style={styles.note}>{photos.length ? t.count(photos.length) : t.empty}</div>
+      <AddPhotos photos={photos} readOnly={readOnly} onChange={onChange} />
+      {photos.length > 0 && <div style={note}>{t.count(photos.length)}</div>}
       {photos.map((photo, i) => (
         <PhotoRow
           key={photo._key ?? i}
@@ -192,6 +74,7 @@ export function BatchPhotoInput({ onChange, value }: ArrayOfObjectsInputProps) {
           isFirst={i === 0}
           isLast={i === photos.length - 1}
           onCaptionCommit={handleCaptionCommit}
+          onCaptionsPaste={handleCaptionsPaste}
           onFeature={handleFeature}
           onRemove={handleRemove}
           onMove={handleMove}

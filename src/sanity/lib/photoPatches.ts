@@ -17,7 +17,7 @@ export interface ImportedPhoto extends ExifFields {
 }
 
 /** Fields the importer fills in and nobody types by hand. */
-const MEASURED = ['camera', 'lens', 'exif', 'takenAt', 'width', 'height'] as const;
+export const MEASURED = ['camera', 'lens', 'exif', 'takenAt', 'width', 'height'] as const;
 type Measured = Partial<Pick<ImportedPhoto, (typeof MEASURED)[number]>>;
 
 /**
@@ -58,6 +58,19 @@ export function moveTarget(photos: PhotoLike[], key: string, direction: -1 | 1):
   const anchorKey = photos[index + direction]?._key;
   if (!anchorKey) return null;
   return { anchorKey, position: direction === -1 ? 'before' : 'after' };
+}
+
+/**
+ * Titles in pasted text, one per line. A list copied from elsewhere often comes with
+ * numbers or bullets, which go when every line has one.
+ */
+export function pastedTitles(text: string): string[] {
+  const lines = text.split(/[\r\n]+/).map((line) => line.trim());
+  const titles = lines.filter(Boolean);
+  const marker = /^(\d+[.)、]|[-*•])\s*/;
+  return titles.every((title) => marker.test(title))
+    ? titles.map((title) => title.replace(marker, ''))
+    : titles;
 }
 
 /** What to store for typed text. Undefined clears the field instead of saving an empty string. */

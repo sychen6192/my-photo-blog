@@ -34,8 +34,7 @@ const en = {
     'Sets the order on the home page and shows as month and year. Without it, albums are ordered by when you created them.',
   location: 'Place',
   cover: 'Cover',
-  coverHelp:
-    'File name in the bucket, for example tottori/DSCF4717.JPG. Leave empty to use the first photo.',
+  coverHelp: 'Click a photo. Without a choice, the first one is used.',
   description: 'Introduction',
   descriptionHelp: 'One or two sentences sit beside the title. Longer texts get their own block.',
   photos: 'Photos',
@@ -48,26 +47,34 @@ const en = {
   takenAt: 'Taken at',
   width: 'Width',
   height: 'Height',
-  importer: 'Importer address',
-  folder: 'Folder in the bucket, for example tottori/',
-  import: 'Import folder',
-  importing: 'Importing…',
-  needImporter: 'Enter the address of the importer Worker first.',
-  needFolder: 'Enter a folder, for example tottori/',
-  nothingFound: (folder: string) =>
-    `There are no JPEG files in ${folder}. Check the spelling and the slash at the end.`,
-  imported: (added: number, filled: number) =>
+  choose: 'Choose photos',
+  dropHint: (folder: string) => `Or drop them here. They are stored in the bucket, in ${folder}`,
+  needAddress: 'Fill in the address above first. The photos go into a folder of the same name.',
+  needImporter: 'Set studio.importer in gallery.config.ts to the address of your importer Worker.',
+  adding: 'Adding photos',
+  progress: (done: number, total: number) =>
+    total ? `${done} of ${total} photos. Stay in this album until it is done.` : 'One moment…',
+  stop: 'Stop',
+  added: (added: number, filled: number) =>
     [
-      added
-        ? `Added ${added} ${added === 1 ? 'photo' : 'photos'}.`
-        : 'No new photos in this folder.',
+      added ? `Added ${added} ${added === 1 ? 'photo' : 'photos'}.` : 'No new photos.',
       filled ? `Filled in missing details for ${filled}.` : '',
     ]
       .filter(Boolean)
       .join(' '),
-  importFailed: (reason: string) => `The import failed: ${reason}`,
-  empty: 'No photos yet. Import a folder above.',
-  count: (n: number) => `${n} photos in the order they appear. Titles save as you type.`,
+  addFailed: (reason: string) => `That did not work: ${reason}`,
+  reasons: {
+    notJpeg: 'not a JPEG',
+    tooLarge: 'larger than 100 MB',
+    nameTaken: 'the bucket has a different photo of this name. Rename yours and try again.',
+  },
+  fromBucket: 'Are the photos in the bucket already?',
+  folder: 'Folder in the bucket, for example tottori/',
+  import: 'Import folder',
+  needFolder: 'Enter a folder, for example tottori/',
+  nothingFound: (folder: string) => `there are no JPEG files in ${folder}`,
+  count: (n: number) =>
+    `${n} ${n === 1 ? 'photo' : 'photos'} in the order they appear. Titles save as you type, and Return goes to the next one. Pasted lines fill one photo each.`,
   noThumbnail: 'No preview',
   noFilename: '(no file name)',
   captionFor: (file: string) => `Title for ${file}`,
@@ -112,7 +119,7 @@ const zhTW: StudioStrings = {
   dateHelp: '決定首頁的排序，也會顯示年月。留空就照建立時間排。',
   location: '地點',
   cover: '封面',
-  coverHelp: 'R2 裡的檔名，例如 tottori/DSCF4717.JPG。留空就用第一張照片。',
+  coverHelp: '點一張照片。沒有選就用第一張。',
   description: '旅程簡介',
   descriptionHelp: '一兩句話會排在標題旁邊，比較長的文字會自成一段。',
   photos: '照片',
@@ -125,21 +132,32 @@ const zhTW: StudioStrings = {
   takenAt: '拍攝時間',
   width: '寬',
   height: '高',
-  importer: '匯入程式的網址',
-  folder: 'R2 資料夾，例如 tottori/',
-  import: '匯入整個資料夾',
-  importing: '匯入中…',
-  needImporter: '請先填匯入程式的網址。',
-  needFolder: '請填資料夾，例如 tottori/',
-  nothingFound: (folder) => `${folder} 裡面沒有 JPEG。請檢查拼字，結尾要有斜線。`,
-  imported: (added, filled) =>
+  choose: '選擇照片',
+  dropHint: (folder) => `或直接拖進來，會存到 R2 的 ${folder}`,
+  needAddress: '先填上面的「網址路徑」，照片會放進 R2 的同名資料夾。',
+  needImporter: '請在 gallery.config.ts 的 studio.importer 填匯入 Worker 的網址。',
+  adding: '加入照片',
+  progress: (done, total) =>
+    total ? `已完成 ${done}／${total} 張，完成前請留在這本相簿。` : '準備中…',
+  stop: '停止',
+  added: (added, filled) =>
     [
-      added ? `加入 ${added} 張新照片。` : '這個資料夾沒有新照片。',
+      added ? `加入 ${added} 張照片。` : '沒有新的照片。',
       filled ? `另外替 ${filled} 張補上缺少的資料。` : '',
     ].join(''),
-  importFailed: (reason) => `匯入失敗：${reason}`,
-  empty: '還沒有照片，從上面匯入一個資料夾。',
-  count: (n) => `共 ${n} 張，順序就是網站上的順序。說明打完會自動儲存。`,
+  addFailed: (reason) => `沒有成功：${reason}`,
+  reasons: {
+    notJpeg: '不是 JPEG',
+    tooLarge: '超過 100 MB',
+    nameTaken: 'R2 裡已經有同名但不同的照片，請改檔名再試一次',
+  },
+  fromBucket: '照片已經在 R2 裡了？',
+  folder: 'R2 資料夾，例如 tottori/',
+  import: '匯入整個資料夾',
+  needFolder: '請填資料夾，例如 tottori/',
+  nothingFound: (folder) => `${folder} 裡面沒有 JPEG`,
+  count: (n) =>
+    `共 ${n} 張，順序就是網站上的順序。說明會自動儲存，按 Enter 跳到下一張。貼上多行文字會一行填一張。`,
   noThumbnail: '沒有預覽',
   noFilename: '（沒有檔名）',
   captionFor: (file) => `${file} 的說明`,

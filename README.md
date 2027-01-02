@@ -87,24 +87,26 @@ flowchart LR
   Hook --> Build[Workers Builds]
   Sanity -->|albums, texts| Build
   Build --> Site[Static site on Workers]
-  R2[(R2 bucket)] -->|file names, camera data| Importer[Importer Worker]
-  Importer --> Studio
+  Studio <-->|photos, camera data| Importer[Importer Worker]
+  Importer <--> R2[(R2 bucket)]
   R2 -->|resized on request| Site
 ```
 
 Everything visitors read comes from Sanity. The repository holds only the connections.
 
 1. **Sanity.** Create a project at [sanity.io/manage](https://www.sanity.io/manage) with a public dataset. Under _API_, add your site's address and `http://localhost:4321` as CORS origins with credentials allowed.
-2. **R2.** Create a bucket, connect a custom domain to it, and [turn on image transformations](https://developers.cloudflare.com/images/optimization/transformations/overview/) for that domain. Upload each album into its own folder.
+2. **R2.** Create a bucket, connect a custom domain to it, and [turn on image transformations](https://developers.cloudflare.com/images/optimization/transformations/overview/) for that domain.
 3. **Connections.** Put the project ID and the bucket's domain in `gallery.config.ts`.
-4. **Importer.** Put your bucket's name in `importer/wrangler.jsonc` and run `npm run deploy:importer`. Add the address it prints to `gallery.config.ts`. It lists the bucket only for people who can edit your Sanity project.
+4. **Importer.** Put your bucket's name in `importer/wrangler.jsonc` and run `npm run deploy:importer`. Add the address it prints to `gallery.config.ts`. It uploads and lists photos only for people who can edit your Sanity project, and it never replaces a file.
 5. **Site.** In the Cloudflare dashboard, create a Worker from your repository. Build command `npm run build`, deploy command `npx wrangler deploy`.
 6. **Rebuild on publish.** In the Worker's settings, create a [Deploy Hook](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/) for `main`. In Sanity, add a webhook that sends a `POST` to it when a document is created, updated or deleted, with the filter `_type in ["album", "siteSettings"]`.
 
 Then open `/admin` on your site:
 
 - **Site settings** holds the name, description, About page, links, licence terms, language and background.
-- **Albums** hold everything else. Enter a folder such as `izu/` and press _Import folder_ to add its photos with their camera data. Importing again adds only new files.
+- **Albums** hold everything else. Fill in a title and an address, drop the photos in, click one of them as the cover, and publish. The site is up to date about a minute later.
+
+Photos are uploaded as they are, sorted by file name, and their camera data is read from the files. If an upload is interrupted, drop the same photos again and only the missing ones are sent. Titles can be typed one by one, or pasted as a list with one line per photo. Photos that are in the bucket already can be added by folder.
 
 Visitors see resized copies, but the originals in the bucket open for anyone who knows a file's name, and the numbers cameras give their files are easy to guess. Upload files at a size you are happy to share, or [control access to the originals](https://developers.cloudflare.com/images/optimization/transformations/control-origin-access/).
 

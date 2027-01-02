@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- Photos can be dropped into an album in the Studio, which uploads them to the bucket. Before, they had to be there first.
+- The cover is chosen by clicking a photo instead of typing a file name.
+- A list of titles can be pasted at once, and Return goes on to the next photo.
+- Importing a folder works for albums of any size on Cloudflare's free plan.
+- The checkbox that makes a photo large is visible again.
+- The importer Worker has to be deployed again: `npm run deploy:importer`.
+
 ## 1.0.0
 
 The first open-source release.

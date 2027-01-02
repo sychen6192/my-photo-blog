@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { captionValue, mergeImport, moveTarget } from './photoPatches';
+import { captionValue, mergeImport, moveTarget, pastedTitles } from './photoPatches';
 
 const photos = [
   { _key: 'a', filename: 'tottori/1.JPG' },
@@ -64,6 +64,24 @@ describe('mergeImport', () => {
 
   it('adds everything to an empty album', () => {
     expect(mergeImport([], [file]).added).toEqual([file]);
+  });
+});
+
+describe('pastedTitles', () => {
+  it('takes one title per line and skips empty lines', () => {
+    expect(pastedTitles('生田神社\r\n\n 南京町の夜 \n')).toEqual(['生田神社', '南京町の夜']);
+  });
+
+  it('drops the numbers or bullets of a list', () => {
+    expect(pastedTitles('1. 生田神社\n2. 南京町')).toEqual(['生田神社', '南京町']);
+    expect(pastedTitles('- 生田神社\n- 南京町')).toEqual(['生田神社', '南京町']);
+  });
+
+  it('leaves titles alone that happen to start with a number', () => {
+    expect(pastedTitles('21. Century Museum\nKanazawa')).toEqual([
+      '21. Century Museum',
+      'Kanazawa',
+    ]);
   });
 });
 

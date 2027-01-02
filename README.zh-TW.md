@@ -87,24 +87,26 @@ flowchart LR
   Hook --> Build[Workers Builds]
   Sanity -->|相簿、文字| Build
   Build --> Site[Workers 上的靜態網站]
-  R2[(R2 bucket)] -->|檔名、相機資料| Importer[匯入 Worker]
-  Importer --> Studio
+  Studio <-->|照片、相機資料| Importer[匯入 Worker]
+  Importer <--> R2[(R2 bucket)]
   R2 -->|依需要縮圖| Site
 ```
 
 訪客看到的文字全部來自 Sanity，程式庫裡只有連線資訊。
 
 1. **Sanity。** 在 [sanity.io/manage](https://www.sanity.io/manage) 建立專案，dataset 設成公開。到 _API_ 頁把你的網址和 `http://localhost:4321` 加進 CORS origins，並允許 credentials。
-2. **R2。** 建立 bucket、接上自訂網域，再替那個網域[打開圖片轉換](https://developers.cloudflare.com/images/optimization/transformations/overview/)。每本相簿的照片放在各自的資料夾。
+2. **R2。** 建立 bucket、接上自訂網域，再替那個網域[打開圖片轉換](https://developers.cloudflare.com/images/optimization/transformations/overview/)。
 3. **連線資訊。** 把專案 ID 和 bucket 的網域填進 `gallery.config.ts`。
-4. **匯入 Worker。** 在 `importer/wrangler.jsonc` 填 bucket 名稱，執行 `npm run deploy:importer`，再把它印出的網址填進 `gallery.config.ts`。只有能編輯你 Sanity 專案的人，才查得到 bucket 裡有哪些檔案。
+4. **匯入 Worker。** 在 `importer/wrangler.jsonc` 填 bucket 名稱，執行 `npm run deploy:importer`，再把它印出的網址填進 `gallery.config.ts`。只有能編輯你 Sanity 專案的人，才能透過它上傳和查看照片，而且它不會覆蓋任何檔案。
 5. **網站。** 在 Cloudflare 後台用你的 repo 建立 Worker，建置指令 `npm run build`，部署指令 `npx wrangler deploy`。
 6. **發布就重建。** 在 Worker 設定裡替 `main` 建立 [Deploy Hook](https://developers.cloudflare.com/workers/ci-cd/builds/deploy-hooks/)。到 Sanity 新增 webhook，文件建立、更新、刪除時用 `POST` 呼叫它，filter 填 `_type in ["album", "siteSettings"]`。
 
 接著打開網站的 `/admin`：
 
 - **網站設定**：名稱、介紹、關於頁、連結、授權說明、語言和背景顏色。
-- **相簿**：輸入資料夾，例如 `izu/`，按「匯入整個資料夾」，照片會連同相機資料一起加進來。重複匯入只會加入新檔案。
+- **相簿**：填名稱和網址路徑，把照片拖進來，點一張當封面，然後發布。大約一分鐘後網站就會更新。
+
+照片會原檔上傳、照檔名排序，相機資料直接從檔案讀。上傳到一半斷掉的話，把同一批照片再拖一次，只會補傳缺的。說明可以一張一張打，也可以一次貼上多行文字，一行填一張。照片已經在 bucket 裡的話，也可以整個資料夾匯入。
 
 訪客看到的是縮圖，但知道檔名的人可以直接打開 bucket 裡的原圖，而相機的檔名是流水號，很好猜。上傳你願意公開的尺寸就好，或是[限制原圖的存取](https://developers.cloudflare.com/images/optimization/transformations/control-origin-access/)。
 

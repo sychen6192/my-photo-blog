@@ -1,0 +1,189 @@
+---
+import Icon from '../../components/Icon.astro';
+import Picture from '../../components/Picture.astro';
+import Base from '../../layouts/Base.astro';
+import { getAlbums } from '../../lib/albums.ts';
+import { getSite } from '../../lib/site.ts';
+import { SMALL_ON_PHONE } from '../../lib/sizes.ts';
+import { tally } from '../../lib/text.ts';
+
+const { description, t } = await getSite();
+const albums = await getAlbums();
+const photos = albums.flatMap((album) => album.photos);
+
+const facts = [
+  { name: t.photoCount, value: String(photos.length) },
+  { name: t.topCamera, value: tally(photos.map((photo) => photo.camera))[0] },
+  { name: t.topLens, value: tally(photos.map((photo) => photo.lens))[0] },
+  { name: t.recentAlbum, value: albums[0]?.title, href: albums[0]?.href },
+].filter(({ value }) => value);
+
+/** As wide as the styles below make it. */
+const sizes = (ratio: number) =>
+  [
+    `(min-width: 760px) calc((min(100vw - 1.5rem, 50rem) - 3rem) / 4 * ${Math.min(1, ratio / 1.5).toFixed(3)})`,
+    SMALL_ON_PHONE,
+    'calc((100vw - 2.5rem) / 2)',
+  ].join(', ');
+---
+
+<Base title={t.albums} preview={albums.find((album) => album.cover)?.cover?.preview}>
+  <div class="column page">
+    <header>
+      <p>{description}</p>
+      <p>
+        <a class="reach" href="/about/">
+          {t.about}
+        </a>
+      </p>
+    </header>
+
+    {photos.length > 0 && (
+      <dl>
+        {facts.map(({ name, value, href }) => (
+          <div>
+            <dt class="label">{name}</dt>
+            <dd>
+              {href ? (
+                <a class="reach" href={href}>
+                  {value}
+                </a>
+              ) : (
+                value
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    )}
+
+    <section>
+      <h1 class="label">
+        <Icon name="album" size={14} />
+        {t.albums}
+      </h1>
+      {albums.length > 0 ? (
+        <ol role="list">
+          {albums.map(({ href, title, month, photos, cover }, i) => (
+            <li>
+              <a href={href}>
+                {cover && (
+                  <span class="cover" style={`--ratio:${cover.ratio};background:${cover.color}`}>
+                    <Picture
+                      photo={{ ...cover, alt: '' }}
+                      sizes={sizes(cover.ratio)}
+                      eager={i < 4}
+                    />
+                  </span>
+                )}
+                <span class="name">{title}</span>
+                <span class="count">
+                  {[t.photos(photos.length), month].filter(Boolean).join(' · ')}
+                </span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <p>{t.noAlbumsText}</p>
+      )}
+    </section>
+  </div>
+</Base>
+
+<style>
+  .page {
+    display: grid;
+    gap: var(--space-32);
+    padding-block: var(--space-16) var(--space-64);
+    color: var(--muted);
+  }
+  header p:first-child,
+  dd,
+  .name {
+    color: var(--ink);
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--space-20) var(--space-32);
+  }
+  a {
+    text-decoration: none;
+    transition: color var(--fast) var(--ease);
+  }
+  header a:hover {
+    color: var(--ink);
+  }
+  dd a:hover {
+    color: var(--muted);
+  }
+
+  dl,
+  ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-24) var(--space-8);
+  }
+  dl > div,
+  section {
+    border-top: 1px solid var(--line);
+  }
+  dt {
+    margin-top: var(--space-8);
+  }
+  dd {
+    font: var(--type-fact);
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+
+  h1 {
+    display: flex;
+    gap: var(--space-8);
+    margin-block: var(--space-8) var(--space-16);
+  }
+  h1 :global(svg) {
+    height: var(--space-20);
+  }
+  ol {
+    gap: var(--space-24) var(--space-16);
+  }
+  li > a {
+    display: grid;
+    height: 100%;
+    align-content: end;
+  }
+  /* Covers keep their shape, and stand on one line. */
+  .cover {
+    display: block;
+    width: min(100%, 100% * var(--ratio) / 1.5);
+    margin-bottom: var(--space-8);
+    outline: 1px solid transparent;
+    transition: outline-color var(--fast) var(--ease);
+  }
+  .name,
+  .count {
+    text-transform: uppercase;
+  }
+  .name {
+    overflow-wrap: anywhere;
+    transition: color var(--fast) var(--ease);
+  }
+  @media (hover: hover) {
+    li > a:hover .cover {
+      outline-color: var(--line-strong);
+    }
+    li > a:hover .name {
+      color: var(--muted);
+    }
+  }
+
+  @media (min-width: 760px) {
+    dl,
+    ol {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+</style>

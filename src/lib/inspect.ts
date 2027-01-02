@@ -1,6 +1,7 @@
 /** Reads what the pages need from an album's images: their shapes and colours. */
 import type { LoaderContext } from 'astro/loaders';
 import sharp from 'sharp';
+import { palette } from './palette.ts';
 
 export interface ImageInfo {
   /** Size as displayed, after applying the orientation flag. */
@@ -8,8 +9,8 @@ export interface ImageInfo {
   height: number;
   /** Average colour, shown while the photo loads. */
   color: string;
-  /** The photo on a few pixels, as a data address. Its colours light the top of the home page. */
-  blur?: string;
+  /** A few colours that tell most about the photo, the strongest first. */
+  colors: string[];
 }
 
 export interface ImageFile {
@@ -22,10 +23,10 @@ export interface ImageFile {
 
 /** Width of the copy that is measured when a photo's own size is unknown. */
 export const SMALL = 400;
-const UNKNOWN: ImageInfo = { width: 3, height: 2, color: '#808080' };
+const UNKNOWN: ImageInfo = { width: 3, height: 2, color: '#808080', colors: [] };
 const PARALLEL = 8;
 /** Raise this when `inspect` returns something new, so that remembered photos are read again. */
-const EDITION = 2;
+const EDITION = 3;
 
 /** Runs a job per item, a few at a time. */
 async function mapLimit<T, R>(
@@ -49,15 +50,15 @@ async function inspect(file: Buffer): Promise<ImageInfo> {
   const image = sharp(file, { failOn: 'none' });
   const { width, height, autoOrient } = await image.metadata();
   const opaque = image.autoOrient().toColourspace('srgb').flatten({ background: UNKNOWN.color });
-  const [rgb, blur] = await Promise.all([
+  const [average, pixels] = await Promise.all([
     opaque.clone().resize(1, 1, { fit: 'fill' }).raw().toBuffer(),
-    opaque.clone().resize(16, 16, { fit: 'inside' }).webp({ quality: 50 }).toBuffer(),
+    opaque.clone().resize(96, 96, { fit: 'inside' }).raw().toBuffer(),
   ]);
   return {
     width: autoOrient?.width ?? width,
     height: autoOrient?.height ?? height,
-    color: `#${rgb.subarray(0, 3).toString('hex')}`,
-    blur: `data:image/webp;base64,${blur.toString('base64')}`,
+    color: `#${average.toString('hex')}`,
+    colors: palette(pixels),
   };
 }
 

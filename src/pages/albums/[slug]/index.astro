@@ -1,138 +1,107 @@
 ---
 import type { GetStaticPaths } from 'astro';
-import Frame from '../../../components/Frame.astro';
-import Viewer from '../../../components/Viewer.astro';
+import Icon from '../../../components/Icon.astro';
+import Wall from '../../../components/Wall.astro';
 import Base from '../../../layouts/Base.astro';
 import { getAlbums, type Album } from '../../../lib/albums.ts';
 import { getSite } from '../../../lib/site.ts';
 import { albumData } from '../../../lib/structured-data.ts';
-import { ALBUM, hang } from '../../../lib/wall.ts';
 
 export const getStaticPaths = (async () => {
   const albums = await getAlbums();
-  return albums.map((album, i) => ({
-    params: { slug: album.slug },
-    props: { album, next: albums.length > 1 ? albums[(i + 1) % albums.length] : undefined },
-  }));
+  return albums.map((album) => ({ params: { slug: album.slug }, props: { album } }));
 }) satisfies GetStaticPaths;
 
 interface Props {
   album: Album;
-  next?: Album;
 }
 
-const { album, next } = Astro.props;
+const { album } = Astro.props;
 const site = await getSite();
 const { t } = site;
-const { photos } = album;
-
-const places = hang(
-  photos.map(({ width, height, featured }) => ({ ratio: width / height, featured })),
-  ALBUM,
-);
+const { title, location, month, intro, summary, photos } = album;
+const count = t.photos(photos.length);
 ---
 
 <Base
-  title={album.title}
-  description={album.summary || [album.title, ...album.facts].join(' · ')}
+  title={title}
+  description={summary || [title, location, month, count].filter(Boolean).join(' · ')}
   preview={(album.cover ?? photos[0])?.preview}
-  display={[album.title, next?.title, album.intro.includes('<h') ? album.summary : ''].join('')}
   jsonLd={albumData(site, album)}
 >
   <article>
-    <header>
-      <div>
-        <h1>{album.title}</h1>
-        <p class="meta">
-          {album.facts.map((fact) => (
-            <>
-              <span>{fact}</span>{' '}
-            </>
-          ))}
+    <header class="column">
+      <div class="bar">
+        <h1>
+          <Icon name="album" size={14} />
+          {title}
+        </h1>
+        <p>
+          <span>{count}</span>
+          {month && <span>{month}</span>}
         </p>
       </div>
-      {album.intro && <div class="prose" set:html={album.intro} />}
+      {location && (
+        <p class="place">
+          <Icon name="place" size={14} />
+          <span class="visually-hidden">{t.place}</span>
+          {location}
+        </p>
+      )}
+      {intro && <div class="prose" set:html={intro} />}
     </header>
     {photos.length > 0 ? (
-      <Viewer>
-        <ol role="list">
-          {photos.map((photo, i) => (
-            <Frame
-              photo={photo}
-              wall={ALBUM}
-              places={places[i]}
-              id={photo.id}
-              eager={i < 3}
-              first={i === 0}
-            />
-          ))}
-        </ol>
-      </Viewer>
+      <Wall photos={photos} anchors eager={8} />
     ) : (
-      <p class="empty">{t.noPhotos}</p>
+      <p class="column empty">{t.noPhotos}</p>
     )}
   </article>
-
-  {next && (
-    <a class="next" href={next.href}>
-      <span>{t.nextAlbum}</span> <span class="title">{next.title}</span>
-    </a>
-  )}
 </Base>
 
 <style>
-  article,
-  .next {
-    margin-inline: var(--margin);
+  article {
+    padding-bottom: var(--space-12);
   }
   header {
+    padding-bottom: var(--space-32);
+    color: var(--muted);
+  }
+  .bar {
     display: grid;
-    gap: var(--space-24) var(--gutter);
-    padding-block: var(--space-48) var(--space-32);
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-12);
+    padding-block: var(--space-12) var(--space-4);
   }
-  .meta {
-    margin-top: var(--space-12);
-  }
-  ol {
+  .bar p {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--gutter);
+    justify-content: space-between;
+    gap: var(--space-12);
+    text-transform: uppercase;
+  }
+  h1 {
+    color: var(--ink);
+  }
+  h1,
+  .place {
+    display: flex;
+    gap: var(--space-8);
+    text-transform: uppercase;
+  }
+  h1 :global(svg),
+  .place :global(svg) {
+    height: var(--space-20);
+    color: var(--muted);
+  }
+  .place {
+    margin-top: var(--space-32);
+  }
+  .prose {
+    margin-top: var(--space-32);
+  }
+  .place + .prose {
+    margin-top: var(--space-8);
   }
   .empty {
     color: var(--muted);
-  }
-  .next {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--space-24);
-    margin-top: var(--space-96);
-    padding-block: var(--space-24);
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font: var(--type-ui);
-    text-decoration: none;
-    transition: border-color var(--fast) var(--ease);
-  }
-  .next:hover {
-    border-color: var(--line-strong);
-  }
-  .title {
-    color: var(--ink);
-    font: var(--type-title);
-  }
-
-  @media (min-width: 760px) {
-    header {
-      padding-block: var(--space-64) var(--space-48);
-    }
-  }
-  @media (min-width: 1200px) {
-    /* The introduction starts where the second of two photos does. */
-    header {
-      grid-template-columns: 1fr 1fr;
-      align-items: end;
-      padding-block: var(--space-96) var(--space-64);
-    }
   }
 </style>

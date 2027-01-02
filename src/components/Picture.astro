@@ -1,0 +1,37 @@
+---
+/** The image of a photo. What it stands in shows the photo's average colour until it is there. */
+import type { Photo } from '../lib/albums.ts';
+
+interface Props {
+  photo: Photo;
+  /** Its width on the page, for the browser's choice of a file. */
+  sizes: string;
+  /** In view when the page opens. */
+  eager?: boolean;
+  /** The first thing the browser should fetch. */
+  first?: boolean;
+}
+
+const { photo, sizes, eager = false, first = false } = Astro.props;
+---
+
+<img
+  src={photo.src}
+  srcset={photo.srcset}
+  sizes={sizes}
+  width={photo.large.width}
+  height={photo.large.height}
+  style={`aspect-ratio:${photo.ratio}`}
+  alt={photo.alt}
+  loading={eager ? 'eager' : 'lazy'}
+  fetchpriority={first ? 'high' : undefined}
+  decoding="async"
+  data-fade={eager ? undefined : ''}
+/>
+
+<style>
+  img {
+    width: 100%;
+    height: auto;
+  }
+</style>

@@ -1,25 +1,27 @@
 /*
- * A gallery wall in the light theme, a darkroom in the dark one. The photographs are the only
- * colour; the type is small and out of their way. DESIGN.md has the reasons behind the values.
+ * A white wall and one narrow column. The photographs are the only colour, and everything beside
+ * them is set in one size of one typeface. DESIGN.md has the reasons behind the values.
  */
 
 @font-face {
-  font-family: 'Inter Variable';
-  font-weight: 100 900;
+  font-family: 'IBM Plex Mono';
   font-display: swap;
-  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
-  unicode-range:
-    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC,
-    U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
-}
-
-@font-face {
-  font-family: 'DM Mono';
-  font-display: swap;
-  src: url('@fontsource/dm-mono/files/dm-mono-latin-400-normal.woff2') format('woff2');
+  src: url('@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2') format('woff2');
   unicode-range:
     U+0020-007E, U+00A0-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2013-2014, U+2018-201A,
     U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+
+/* Titles of photos. Japanese and Chinese ones come from src/lib/display-font.ts. */
+@font-face {
+  font-family: 'Instrument Serif';
+  font-display: swap;
+  src: url('@fontsource/instrument-serif/files/instrument-serif-latin-400-normal.woff2')
+    format('woff2');
+  unicode-range:
+    U+0020-007E, U+00A0-00A3, U+00A5, U+00A7-00AB, U+00AE-00B0, U+00B4, U+00B6-00B8, U+00BA-00BB,
+    U+00BF-00FF, U+0131, U+0152-0153, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026,
+    U+2039-203A, U+20AC, U+2122, U+2212;
 }
 
 :root {
@@ -37,32 +39,28 @@
   --space-8: 0.5rem;
   --space-12: 0.75rem;
   --space-16: 1rem;
+  --space-20: 1.25rem; /* an empty line */
   --space-24: 1.5rem;
   --space-32: 2rem;
   --space-48: 3rem;
   --space-64: 4rem;
-  --space-96: 6rem;
-  --space-128: 8rem;
-  /* Beside the header and footer, beside the page, between photos, and the header's height.
-     A phone held sideways has its camera in the margin. */
-  --edge: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
-  --margin: 1.25rem;
-  --gutter: var(--space-8);
-  --header: 3rem;
+  /* Beside the page, where a phone held sideways has its camera. Then the width of the column,
+     what is between two photos in a row, and the height of the header. */
+  --edge: max(0.75rem, env(safe-area-inset-left), env(safe-area-inset-right));
+  --column: 50rem;
+  --gutter: 2px;
+  --header: 4rem;
 
   /* Type. Each style is a whole `font` value. */
   --serif:
-    'Gallery Display', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP', 'Noto Serif',
-    Georgia, serif;
-  --sans: 'Inter Variable', var(--local, 'Helvetica Neue', Arial), sans-serif;
-  --mono: 'DM Mono', var(--local, ui-monospace, Menlo, Consolas), monospace;
-  --type-display: 300 clamp(2rem, 1.375rem + 2.4vw, 3.5rem) / 1.2 var(--serif);
-  --type-title: 300 1.25rem / 1.75rem var(--serif);
-  --type-name: 600 1.875rem / 2.25rem var(--sans);
-  --type-group: 600 0.875rem / 1.25rem var(--sans);
-  --type-body: 400 1rem / 1.75rem var(--sans);
-  --type-ui: 400 0.875rem / 1.25rem var(--sans);
-  --type-meta: 400 0.75rem / 1rem var(--mono);
+    'Instrument Serif', 'Gallery Display', 'Hiragino Mincho ProN', 'Yu Mincho', 'Noto Serif CJK JP',
+    'Noto Serif', Georgia, serif;
+  --mono: 'IBM Plex Mono', var(--local, ui-monospace, Menlo, Consolas), monospace;
+  --type-title: 400 1.25rem / 1.5rem var(--serif);
+  --type-text: 400 0.875rem / 1.25rem var(--mono);
+  --type-prose: 400 0.875rem / 1.5rem var(--mono);
+  --type-label: 400 0.8125rem / 1.25rem var(--mono);
+  --type-fact: 400 1rem / 1.5rem var(--mono);
 
   /* Motion: under the pointer, and everything else */
   --fast: 120ms;
@@ -86,23 +84,24 @@
   --local: 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans CJK JP', 'Noto Sans JP';
 }
 :root:lang(zh) {
-  --serif: 'Gallery Display', 'Songti TC', 'Noto Serif CJK TC', 'Noto Serif TC', PMingLiU, serif;
+  --serif:
+    'Instrument Serif', 'Gallery Display', 'Songti TC', 'Noto Serif CJK TC', 'Noto Serif TC',
+    PMingLiU, serif;
   --local: 'PingFang TC', 'Microsoft JhengHei', 'Noto Sans CJK TC', 'Noto Sans TC';
 }
 
+/* Full-width characters look larger than Latin ones of the same size. */
+:root:lang(ja),
+:root:lang(zh) {
+  --type-title: 400 1.125rem / 1.5rem var(--serif);
+}
 @media (min-width: 760px) {
   :root {
-    --margin: max(2.5rem, env(safe-area-inset-left), env(safe-area-inset-right));
-    --gutter: var(--space-12);
+    --type-title: 400 1.5rem / 1.75rem var(--serif);
   }
-}
-@media (min-width: 1200px) {
-  :root {
-    /* Past 1680 pixels the page stops growing and the space beside it takes the rest. */
-    --margin: max(4rem, (100vw - 105rem) / 2);
-    --gutter: var(--space-16);
-    --type-name: 600 3rem / 3rem var(--sans);
-    --type-group: 600 1rem / 1.5rem var(--sans);
+  :root:lang(ja),
+  :root:lang(zh) {
+    --type-title: 400 1.25rem / 1.75rem var(--serif);
   }
 }
 
@@ -134,7 +133,7 @@ body {
   min-height: 100svh;
   margin: 0;
   color: var(--ink);
-  font: var(--type-body);
+  font: var(--type-text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -164,12 +163,9 @@ ol {
 h1,
 h2,
 h3 {
-  font: var(--type-title);
+  font: inherit;
   text-wrap: balance;
   overflow-wrap: anywhere;
-}
-h1 {
-  font: var(--type-display);
 }
 p {
   text-wrap: pretty;
@@ -222,22 +218,46 @@ button {
   white-space: nowrap;
 }
 
-/* The small print of a wall label: places, dates, counts and camera data. */
-.meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 var(--space-16);
-  color: var(--muted);
-  font: var(--type-meta);
-  font-variant-numeric: tabular-nums;
+/* Everything but the photos on the home page stands in here. */
+.column {
+  width: min(100% - 2 * var(--edge), var(--column));
+  margin-inline: auto;
 }
 
-/* Running text, on the About page and in long introductions. */
+/* The title of a photo, the only text in a serif. */
+.title {
+  font: var(--type-title);
+  text-transform: uppercase;
+}
+
+/* Names and numbers that say what something is. */
+.label {
+  color: var(--muted);
+  font: var(--type-label);
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
+/* Room for a finger around a line of text that is a link. */
+.reach {
+  position: relative;
+}
+.reach::after {
+  content: '';
+  position: absolute;
+  inset: 50% 50% auto auto;
+  width: max(100%, 2.75rem);
+  height: max(100%, 2.75rem);
+  transform: translate(50%, -50%);
+}
+
+/* Running text, on the About page and above an album. */
 .prose {
-  max-width: 36em;
+  max-width: 37.5rem;
+  font: var(--type-prose);
 }
 .prose > * + * {
-  margin-top: var(--space-16);
+  margin-top: var(--space-20);
 }
 .prose :is(h2, h3) {
   margin-top: var(--space-48);

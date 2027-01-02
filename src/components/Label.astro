@@ -1,0 +1,186 @@
+---
+/** The wall label of a photo: what it is called, and how and when it was taken. */
+import type { ComponentProps } from 'astro/types';
+import type { Album, Photo } from '../lib/albums.ts';
+import { getSite } from '../lib/site.ts';
+import Icon from './Icon.astro';
+
+interface Props {
+  photo: Photo;
+  album: Album;
+  /** On the photo's own page, where its title is the heading and the album is named elsewhere. */
+  own?: boolean;
+}
+
+const { photo, album, own = false } = Astro.props;
+const { heading, camera, lens, exposure, day, colors } = photo;
+const { t } = await getSite();
+
+interface Name {
+  icon: ComponentProps<typeof Icon>['name'];
+  label: string;
+  text?: string;
+  href?: string;
+}
+const lines: Name[] = [
+  { icon: 'camera', label: t.camera, text: camera },
+  { icon: 'lens', label: t.lens, text: lens },
+  own
+    ? { icon: 'place', label: t.place, text: album.location }
+    : { icon: 'album', label: t.album, text: album.title, href: album.href },
+];
+const names = lines.filter(({ text }) => text);
+const settings = own
+  ? exposure.map((value) => [value])
+  : [exposure.slice(0, 2), exposure.slice(2)].filter((line) => line.length);
+
+/** The strongest colour takes most of the line, and the others share what is left. */
+const stops = colors.map((color, i) => {
+  const at = (n: number) => (n ? 70 + (30 * (n - 1)) / (colors.length - 1) : 0);
+  return `${color} ${at(i)}% ${i < colors.length - 1 ? at(i + 1) : 100}%`;
+});
+---
+
+<div class="text">
+  <div>
+    {own ? (
+      <h1 class="title">{heading}</h1>
+    ) : (
+      <h2 class="title">
+        <a class="reach" href={photo.href}>
+          {heading}
+        </a>
+      </h2>
+    )}
+    {names.length > 0 && (
+      <dl class="names">
+        {names.map(({ icon, label, text, href }) => (
+          <div>
+            <dt>
+              <Icon name={icon} size={14} />
+              <span class="visually-hidden">{label}</span>
+            </dt>
+            <dd>
+              {href ? (
+                <a class="reach" href={href}>
+                  {text}
+                </a>
+              ) : (
+                text
+              )}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    )}
+    {(settings.length > 0 || day) && (
+      <dl class="settings">
+        {settings.length > 0 && (
+          <div>
+            <dt class="visually-hidden">{t.exposure}</dt>
+            {settings.map((values) => (
+              <dd>
+                {values.map((value) => (
+                  <>
+                    <span>{value}</span>{' '}
+                  </>
+                ))}
+              </dd>
+            ))}
+          </div>
+        )}
+        {day && (
+          <div>
+            <dt class="visually-hidden">{t.taken}</dt>
+            <dd>{day}</dd>
+          </div>
+        )}
+      </dl>
+    )}
+    {stops.length > 0 && (
+      <div class="colors" style={`background:linear-gradient(90deg,${stops.join()})`} />
+    )}
+    <slot />
+  </div>
+</div>
+
+<style>
+  .text {
+    container-type: inline-size;
+    color: var(--muted);
+  }
+  .text > div,
+  .settings {
+    display: grid;
+    gap: var(--space-20);
+  }
+  .title {
+    color: var(--ink);
+  }
+  a {
+    text-decoration: none;
+    transition: color var(--fast) var(--ease);
+  }
+  .title a:hover {
+    color: var(--muted);
+  }
+  dd a:hover {
+    color: var(--ink);
+  }
+  .names {
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+  }
+  .names > div {
+    display: flex;
+    gap: var(--space-8);
+  }
+  /* A photo's own page gives its title more weight, and keeps the rest closer to it. */
+  h1 + .names {
+    margin-top: calc(-1 * var(--space-12));
+  }
+  /* Right below the title, another link leaves each of them as high as a finger needs. */
+  .names > :first-child:has(a) {
+    margin-top: var(--space-4);
+  }
+  dt {
+    flex: none;
+  }
+  dt :global(svg) {
+    display: block;
+    height: var(--space-20);
+  }
+  span + span {
+    margin-left: var(--space-4);
+  }
+  .colors {
+    width: 6.25rem;
+    height: 3px;
+  }
+
+  /* Below the photo there is room for two columns, and less reason for empty lines. */
+  @container (min-width: 19rem) {
+    .text > div {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: 0 var(--space-12);
+    }
+    .text > div > :global(*) {
+      grid-column: 2;
+      margin-top: var(--space-8);
+    }
+    .text > div > .title {
+      grid-column: 1 / -1;
+      margin-top: 0;
+    }
+    .text > div > .names {
+      grid-area: 2 / 1 / span 9;
+    }
+    .names > :first-child:has(a) {
+      margin-top: var(--space-16);
+    }
+    .settings {
+      gap: 0;
+    }
+  }
+</style>

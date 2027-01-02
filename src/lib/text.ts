@@ -24,6 +24,13 @@ export function uniqueIds(ids: string[]): string[] {
   });
 }
 
+/** Every value once, the most frequent first. */
+export function tally(values: (string | undefined)[]): string[] {
+  const counts = new Map<string, number>();
+  for (const value of values) if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([value]) => value);
+}
+
 /** `ridge-lines` becomes `Ridge lines`, for folders without a title. */
 export function titleFromSlug(slug: string): string {
   const words = slug.replace(/[-_]+/g, ' ').trim();

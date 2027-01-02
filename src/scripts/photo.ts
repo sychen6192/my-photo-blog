@@ -1,19 +1,19 @@
-/** Arrow keys, swipes and the copy button on a photo's own page. */
+/** Keys, swipes and the copy button on a photo's own page. */
 import { swipeDirection } from '../lib/gestures.ts';
 
-function go(step: number): boolean {
-  const link = document.querySelector<HTMLAnchorElement>(`[data-step="${step}"]`);
-  link?.click();
-  return Boolean(link);
+function go(step: number) {
+  document.querySelector<HTMLAnchorElement>(`[data-step="${step}"]`)?.click();
 }
 
-document.addEventListener('keydown', (event) => {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-  const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-  if (step && go(step)) event.preventDefault();
+document.addEventListener('keydown', ({ key, altKey, ctrlKey, metaKey, shiftKey }) => {
+  // The viewer has the same keys, for itself.
+  if (altKey || ctrlKey || metaKey || shiftKey || document.querySelector('.pswp')) return;
+  if (key === 'ArrowLeft') go(-1);
+  else if (key === 'ArrowRight') go(1);
+  else if (key === 'Escape') document.querySelector<HTMLAnchorElement>('[data-up]')?.click();
 });
 
-const photo = document.querySelector<HTMLElement>('[data-photo] img');
+const photo = document.querySelector<HTMLElement>('[data-enlarge]');
 let start: Touch | undefined;
 photo?.addEventListener(
   'touchstart',

@@ -1,0 +1,47 @@
+---
+/** A photo that opens the viewer, or its own page without JavaScript. */
+import type { Photo } from '../lib/albums.ts';
+import { slide } from '../lib/slide.ts';
+import Picture from './Picture.astro';
+
+interface Props {
+  photo: Photo;
+  sizes: string;
+  eager?: boolean;
+  /** The viewer goes through it, unless the page lists the photos for that elsewhere. */
+  listed?: boolean;
+}
+
+const { photo, sizes, eager, listed = false } = Astro.props;
+---
+
+<a
+  href={photo.href}
+  style={`--ratio:${photo.ratio};background:${photo.color}`}
+  data-enlarge
+  {...(listed ? slide(photo) : {})}
+>
+  <Picture photo={photo} sizes={sizes} eager={eager} first={eager} />
+</a>
+
+<style>
+  a {
+    display: block;
+    /* Whole, and never higher than the window or than the page has room for. */
+    width: min(100%, var(--room, 84svh) * var(--ratio));
+    margin-inline: auto;
+    scroll-margin-block: calc(var(--header) + var(--space-8)) var(--space-24);
+    outline: 1px solid transparent;
+    cursor: zoom-in;
+    transition: outline-color var(--fast) var(--ease);
+  }
+  @media (hover: hover) {
+    a:hover {
+      outline-color: var(--line-strong);
+    }
+  }
+  a:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 3px;
+  }
+</style>

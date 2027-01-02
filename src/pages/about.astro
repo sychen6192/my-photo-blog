@@ -3,20 +3,12 @@ import gallery from '#gallery';
 import Base from '../layouts/Base.astro';
 import { getAlbums } from '../lib/albums.ts';
 import { getSite } from '../lib/site.ts';
-import { plainText } from '../lib/text.ts';
+import { plainText, tally } from '../lib/text.ts';
 
 const site = await getSite();
 const { about, t } = site;
-const headings = [...about.matchAll(/<h[1-6][^>]*>(.*?)<\/h[1-6]>/gs)].map((match) =>
-  plainText(match[1]),
-);
 
-/** Cameras and lenses, most used first, read from the photos. */
-function tally(values: (string | undefined)[]): string[] {
-  const counts = new Map<string, number>();
-  for (const value of values) if (value) counts.set(value, (counts.get(value) ?? 0) + 1);
-  return [...counts].sort((a, b) => b[1] - a[1]).map(([value]) => value);
-}
+/** Cameras and lenses, read from the photos. */
 const photos = (await getAlbums()).flatMap((album) => album.photos);
 const equipment = [
   [t.camera, tally(photos.map((photo) => photo.camera))],
@@ -24,80 +16,68 @@ const equipment = [
 ].filter((entry): entry is [string, string[]] => entry[1].length > 0);
 ---
 
-<Base
-  title={t.about}
-  description={plainText(about)}
-  display={[t.about, t.equipment, t.licence, t.source, ...headings].join('')}
->
-  <div class="page">
+<Base title={t.about} description={plainText(about)}>
+  <div class="column">
     <h1>{t.about}</h1>
-    <div class="text">
-      {about && <div class="prose" set:html={about} />}
+    {about && <div class="prose" set:html={about} />}
 
-      {equipment.length > 0 && (
-        <section>
-          <h2>{t.equipment}</h2>
-          <dl>
-            {equipment.map(([name, values]) => (
-              <div>
-                <dt>{name}</dt>
-                {values.map((value) => (
-                  <dd>{value}</dd>
-                ))}
-              </div>
-            ))}
-          </dl>
-        </section>
-      )}
-
-      <section id="licence">
-        <h2>{t.licence}</h2>
-        <p>{site.notice ?? t.notice(site.owner)}</p>
-        {site.links.length > 0 && (
-          <ul>
-            {site.links.map(({ url, label }) => (
-              <li>
-                <a href={url} rel="me">
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        )}
+    {equipment.length > 0 && (
+      <section>
+        <h2 class="label">{t.equipment}</h2>
+        <dl>
+          {equipment.map(([name, values]) => (
+            <div>
+              <dt>{name}</dt>
+              {values.map((value) => (
+                <dd>{value}</dd>
+              ))}
+            </div>
+          ))}
+        </dl>
       </section>
+    )}
 
-      {gallery.repository && (
-        <section>
-          <h2>{t.source}</h2>
-          <p>{t.sourceText}</p>
-          <p>
-            <a href={gallery.repository}>{gallery.repository.replace(/^https:\/\//, '')}</a>
-          </p>
-        </section>
+    <section id="licence">
+      <h2 class="label">{t.licence}</h2>
+      <p class="prose">{site.notice ?? t.notice(site.owner)}</p>
+      {site.links.length > 0 && (
+        <ul>
+          {site.links.map(({ url, label }) => (
+            <li>
+              <a href={url} rel="me">
+                {label}
+              </a>
+            </li>
+          ))}
+        </ul>
       )}
-    </div>
+    </section>
+
+    {gallery.repository && (
+      <section>
+        <h2 class="label">{t.source}</h2>
+        <p class="prose">{t.sourceText}</p>
+        <p>
+          <a href={gallery.repository}>{gallery.repository.replace(/^https:\/\//, '')}</a>
+        </p>
+      </section>
+    )}
   </div>
 </Base>
 
 <style>
-  .page {
+  .column {
     display: grid;
-    gap: var(--space-48);
-    padding: var(--space-48) var(--margin) var(--space-96);
+    gap: var(--space-32);
+    padding-block: var(--space-16) var(--space-64);
+  }
+  section {
+    padding-top: var(--space-8);
+    border-top: 1px solid var(--line);
+    scroll-margin-top: calc(var(--header) + var(--space-8));
   }
   h2 {
     margin-bottom: var(--space-12);
-  }
-  .text {
-    display: grid;
-    align-content: start;
-    gap: var(--space-64);
-    max-width: 36rem;
-  }
-  section {
-    display: grid;
-    gap: var(--space-4);
-    scroll-margin-top: var(--space-32);
   }
   section a {
     display: inline-flex;
@@ -106,21 +86,17 @@ const equipment = [
   }
   dl {
     display: grid;
-    gap: var(--space-16);
+    gap: var(--space-20);
   }
   dt {
     color: var(--muted);
-    font: var(--type-ui);
+  }
+  dd {
+    text-transform: uppercase;
   }
   @media (min-width: 760px) {
-    .page {
-      padding-top: var(--space-64);
-    }
-  }
-  @media (min-width: 1200px) {
-    .page {
-      grid-template-columns: 5fr 7fr;
-      padding-top: var(--space-96);
+    dl {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

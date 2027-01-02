@@ -1,9 +1,15 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import gallery from '#gallery';
+import Icon from '../../../components/Icon.astro';
+import Label from '../../../components/Label.astro';
+import LargePhoto from '../../../components/LargePhoto.astro';
+import Viewer from '../../../components/Viewer.astro';
+import Wall from '../../../components/Wall.astro';
 import Base from '../../../layouts/Base.astro';
 import { getAlbums, type Album } from '../../../lib/albums.ts';
 import { getSite } from '../../../lib/site.ts';
+import { LARGE_ON_PHONE } from '../../../lib/sizes.ts';
 import { photoData } from '../../../lib/structured-data.ts';
 
 export const getStaticPaths = (async () => {
@@ -21,24 +27,19 @@ interface Props {
   index: number;
 }
 
+/** So many of the photos that come next hang below this one. */
+const NEXT = 12;
+
 const { album, index } = Astro.props;
 const site = await getSite();
 const { t } = site;
-const photo = album.photos[index];
-const previous = album.photos[index - 1];
-const next = album.photos[index + 1];
-const ratio = photo.width / photo.height;
-const place = `${index + 1} / ${album.photos.length}`;
-const heading = photo.title ?? t.photoAlt(album.title, index + 1);
-
-/** In the same order as in the viewer. */
-const details = [
-  { name: t.camera, values: [photo.camera] },
-  { name: t.lens, values: [photo.lens] },
-  { name: t.exposure, values: photo.exposure },
-  { name: t.taken, values: [photo.day] },
-  { name: t.place, values: [album.location] },
-].filter(({ values }) => values.some(Boolean));
+const { photos } = album;
+const photo = photos[index];
+const { heading, ratio } = photo;
+const steps = [
+  { to: photos[index - 1], rel: 'prev', step: -1, icon: 'previous', label: t.previous },
+  { to: photos[index + 1], rel: 'next', step: 1, icon: 'next', label: t.next },
+] as const;
 
 const request = site.request
   ?.replaceAll('{title}', encodeURIComponent(heading))
@@ -55,77 +56,68 @@ const request = site.request
   jsonLd={photoData(site, photo, album)}
 >
   <Fragment slot="head">
-    {previous && <link rel="prev" href={previous.href} />}
-    {next && <link rel="next" href={next.href} />}
+    {steps.map(({ to, rel }) => to && <link rel={rel} href={to.href} />)}
   </Fragment>
 
-  <article data-photo style={`--ratio:${ratio.toFixed(4)}`}>
-    <div class="stage" style={`background:${photo.color}`}>
-      <img
-        src={photo.src}
-        srcset={photo.srcset}
-        sizes={`(min-width: 760px) min(100vw, ${Math.round(80 * ratio)}vh), 100vw`}
-        width={photo.large.width}
-        height={photo.large.height}
-        alt={photo.alt}
-        fetchpriority="high"
-        data-fade
-      />
-    </div>
-
-    <nav aria-label={album.title}>
-      {previous ? (
-        <a href={previous.href} rel="prev" data-step="-1">
-          {t.previous}
-        </a>
-      ) : (
-        <span></span>
-      )}
-      <span class="place">{place}</span>
-      {next ? (
-        <a href={next.href} rel="next" data-step="1">
-          {t.next}
-        </a>
-      ) : (
-        <span></span>
-      )}
-    </nav>
-
-    <div class="label">
-      <div class="title">
-        <h1>{heading}</h1>
-        <p>
-          <a href={`${album.href}#${photo.id}`}>{t.wholeAlbum(album.title)}</a>
+  <Viewer>
+    <nav class="column" aria-label={album.title}>
+      <a class="album" href={`${album.href}#${photo.id}`} data-up>
+        <Icon name="album" size={14} />
+        <span>{album.title}</span>
+      </a>
+      <div>
+        <p>{t.position(index + 1, photos.length)}</p>
+        <p class="steps">
+          {steps.map(({ to, rel, step, icon, label }, i) => (
+            <>
+              {i > 0 && (
+                <span class="slash" aria-hidden="true">
+                  /
+                </span>
+              )}
+              <a
+                href={to?.href}
+                rel={to && rel}
+                role={to ? undefined : 'link'}
+                aria-disabled={to ? undefined : 'true'}
+                data-step={to && step}
+                data-astro-prefetch={to && 'load'}
+              >
+                <Icon name={icon} />
+                <span>{label}</span>
+              </a>
+            </>
+          ))}
         </p>
       </div>
-      <dl>
-        {details.map(({ name, values }) => (
-          <div>
-            <dt>{name}</dt>
-            <dd class="meta">
-              {values.map((value) => (
-                <>
-                  <span>{value}</span>{' '}
-                </>
-              ))}
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <ul class="actions">
-        {request && (
+    </nav>
+
+    <article>
+      <div class="photo">
+        <LargePhoto
+          photo={photo}
+          sizes={`${LARGE_ON_PHONE}, min(100vw - 1.5rem, 50rem, ${Math.round(84 * ratio)}vh)`}
+          eager
+        />
+      </div>
+      <Label photo={photo} album={album} own>
+        <ul>
+          {request && (
+            <li>
+              <a href={request}>{t.requestUse}</a>
+            </li>
+          )}
           <li>
-            <a href={request}>{t.requestUse}</a>
+            <button type="button" data-copy={t.linkCopied} hidden>
+              {t.copyLink}
+            </button>
           </li>
-        )}
-        <li>
-          <button type="button" data-copy={t.linkCopied} hidden>
-            {t.copyLink}
-          </button>
-        </li>
-      </ul>
-    </div>
-  </article>
+        </ul>
+      </Label>
+    </article>
+
+    <Wall photos={photos} only={[index + 1, index + 1 + NEXT]} listed />
+  </Viewer>
 </Base>
 
 <script>
@@ -133,120 +125,139 @@ const request = site.request
 </script>
 
 <style>
-  .stage {
-    aspect-ratio: var(--ratio);
-    margin-inline: auto;
-  }
-  img {
-    width: 100%;
-    height: 100%;
-  }
-
+  /* The album, the place of this photo in it, and the way to the next one. */
   nav {
     display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    /* The place of the photo starts in the middle, or earlier where that leaves too little room. */
+    grid-template-columns: minmax(0, 1fr) minmax(50%, auto);
     align-items: center;
-    margin-inline: var(--margin);
-    border-bottom: 1px solid var(--line);
-    font: var(--type-ui);
+    min-height: 2.75rem;
+    margin-bottom: var(--space-8);
   }
-  nav > :last-child {
-    justify-self: end;
+  nav > div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-12);
+    color: var(--muted);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .album {
+    display: flex;
+    align-items: center;
+    gap: var(--space-8);
+    min-width: 0;
+    padding-right: var(--space-12);
+    line-height: 2.75rem;
+    text-transform: uppercase;
+  }
+  .album span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .album :global(svg) {
+    color: var(--muted);
   }
   nav a {
-    display: inline-flex;
-    align-items: center;
-    justify-self: start;
-    min-height: 3rem;
+    color: var(--ink);
     text-decoration: none;
+    transition: color var(--fast) var(--ease);
   }
   nav a:hover {
-    text-decoration: underline;
-  }
-  .place {
     color: var(--muted);
-    font: var(--type-meta);
+  }
+  nav a:focus-visible {
+    outline-offset: -2px;
+  }
+  .steps {
+    display: flex;
+    align-items: center;
+    margin-right: calc(-1 * var(--space-12));
+  }
+  .steps a {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    padding-inline: var(--space-12);
+  }
+  .steps a:not([href]) {
+    color: var(--muted);
+    opacity: 0.5;
   }
 
-  .label {
+  article {
     display: grid;
-    gap: var(--space-24);
-    padding: var(--space-24) var(--margin) var(--space-48);
-    font: var(--type-ui);
+    grid-template-columns:
+      minmax(var(--edge), 1fr)
+      minmax(0, var(--column))
+      minmax(var(--edge), 1fr);
+    gap: var(--space-8) 0;
+    padding-bottom: var(--space-32);
   }
-  h1 {
-    font: var(--type-title);
+  article > :global(*) {
+    grid-column: 2;
   }
-  dl {
-    display: grid;
-    gap: var(--space-8);
-    font: var(--type-meta);
+  .photo {
+    /* The title is in view below it. */
+    --room: max(20rem, 100svh - 12rem);
   }
-  dl div {
-    display: grid;
-    grid-template-columns: var(--space-96) 1fr;
+
+  ul {
+    margin-top: calc(-1 * var(--space-12));
   }
-  dt {
-    color: var(--muted);
-  }
-  dd {
-    color: var(--ink);
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 var(--space-24);
-  }
-  .label :is(a, button) {
+  ul :is(a, button) {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
     padding: 0;
+    text-align: left;
     text-decoration: underline;
     text-decoration-color: var(--line-strong);
     text-decoration-thickness: 1px;
     text-underline-offset: 0.35em;
   }
-  .label :is(a, button):hover {
-    text-decoration-color: currentColor;
+  ul :is(a, button):hover {
+    color: var(--ink);
   }
-  .actions [hidden] {
-    display: none;
+  /* Its place is there from the start, so nothing moves when the script brings it. */
+  ul [hidden] {
+    visibility: hidden;
   }
 
-  /* The whole photo fits into the window, unless that is as narrow as a phone. */
-  @media (min-aspect-ratio: 7/10) {
-    .stage {
-      max-width: calc(100svh * var(--ratio));
+  /* Arrows on a phone, and words where there is room for them. */
+  @media (max-width: 759px) {
+    .steps a {
+      padding: 0;
+    }
+    .steps span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
     }
   }
   @media (min-width: 760px) {
-    /* The photo is as large as the window allows with its title still in view. */
-    .stage {
-      width: min(100%, max(20rem, 100svh - 14rem) * var(--ratio));
-    }
-    .label {
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: start;
-      gap: 0 var(--space-48);
-      padding-top: var(--space-32);
-    }
-    /* Beside the title and the links below it. */
-    dl {
-      grid-row: span 2;
+    .steps a > :global(svg) {
+      display: none;
     }
   }
   @media (min-width: 1200px) {
-    .label {
-      grid-template-columns: minmax(0, 1fr) auto auto;
-      gap: var(--space-96);
+    /* There is room beside the photo. */
+    article {
+      column-gap: var(--space-16);
+      grid-template-columns: 1fr var(--column) 1fr;
     }
-    dl {
-      grid-row: auto;
+    .photo {
+      --room: max(20rem, 100svh - 9rem);
     }
-    .actions {
-      display: grid;
-      margin-top: calc(-1 * var(--space-12));
+    article > :global(.text) {
+      grid-column: 3;
+      max-width: 18rem;
+      margin-right: var(--edge);
     }
   }
 </style>

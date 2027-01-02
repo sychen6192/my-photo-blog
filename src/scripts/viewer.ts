@@ -1,7 +1,7 @@
 /**
- * Full-screen viewer for the photos on a page. The address bar follows the photo on
- * screen, so a shared link or a reload leads to that photo's own page, and the back
- * button closes the viewer.
+ * Full-screen viewer. A large photo opens it, and it goes on through all photos that the page
+ * lists. The address bar follows the photo on screen, so a shared link or a reload leads to that
+ * photo's own page, and the back button closes the viewer.
  */
 import type PhotoSwipe from 'photoswipe';
 import PhotoSwipeLightbox from 'photoswipe/lightbox';
@@ -33,7 +33,10 @@ try {
 }
 
 const wall = document.querySelector<HTMLElement>('[data-viewer]');
-const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-frame] > a')];
+/** The photos it goes through, and those on the page that open it. */
+const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-slide]')];
+const large = [...document.querySelectorAll<HTMLAnchorElement>('[data-enlarge]')];
+const onPage = (link: HTMLAnchorElement) => large.find(({ href }) => href === link.href);
 
 const caption = (link: HTMLAnchorElement) => link.querySelector('img')?.alt ?? '';
 
@@ -53,7 +56,6 @@ function write(label: HTMLElement, link: HTMLAnchorElement) {
   data.replaceChildren(
     ...lines.map((values) => {
       const line = document.createElement('p');
-      line.className = 'meta';
       for (const value of values) {
         const item = document.createElement('span');
         item.textContent = value;
@@ -72,8 +74,6 @@ if (wall && links.length) {
   const ruler = addLabel(wall);
 
   const lightbox = new PhotoSwipeLightbox({
-    gallery: wall,
-    children: '[data-frame] > a',
     pswpModule: () => import('photoswipe'),
     bgOpacity: 1,
     loop: false,
@@ -118,10 +118,11 @@ if (wall && links.length) {
     },
   });
 
-  // The page already holds the addresses of every size.
-  lightbox.addFilter('domItemData', (item, element) => ({
+  // The page already holds the addresses of every size, and maybe one of them on screen.
+  lightbox.addFilter('domItemData', (item, element, link) => ({
     ...item,
     srcset: element.querySelector('img')?.srcset,
+    msrc: onPage(link)?.querySelector('img')?.currentSrc || item.msrc,
   }));
 
   // Until a photo is there its average colour holds the place, as it does on the page.
@@ -205,21 +206,17 @@ if (wall && links.length) {
     document.title = `${caption(link)} | ${pageTitle}`;
   };
 
-  /** The large photo on the home page, which is another view of one on the wall. */
-  let opener: HTMLAnchorElement | undefined;
-  for (const large of document.querySelectorAll<HTMLAnchorElement>('[data-enlarge]')) {
-    large.addEventListener('click', (event) => {
-      const index = links.findIndex((link) => link.href === large.href);
-      // Not on the wall, or wanted in another tab.
-      if (index < 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
-      event.preventDefault();
-      opener = large;
-      lightbox.loadAndOpen(index, { gallery: wall });
+  const open = (href: string) => {
+    const index = links.findIndex((link) => link.href === href);
+    return index >= 0 && lightbox.loadAndOpen(index, { gallery: wall, items: links });
+  };
+  for (const link of large) {
+    link.addEventListener('click', (event) => {
+      // Wanted in another tab.
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      if (open(link.href)) event.preventDefault();
     });
   }
-  /** Where the page shows the photo that is on screen. */
-  const origin = ({ currIndex }: PhotoSwipe) =>
-    opener?.href === links[currIndex].href ? opener : links[currIndex];
 
   /** Photos grow by a hair as they appear. */
   const animate = (pswp: PhotoSwipe) => {
@@ -250,27 +247,38 @@ if (wall && links.length) {
     animate(pswp);
     pswp.on('change', () => follow(pswp));
     pswp.on('close', () => {
-      origin(pswp).scrollIntoView({ block: 'nearest', behavior: 'instant' });
-      if (history.state?.viewer) history.back();
+      const link = links[pswp.currIndex];
+      const photo = onPage(link);
+      photo?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
       document.title = pageTitle;
+      if (!history.state?.viewer) return;
+      if (!photo) {
+        // The page of one photo, and the visitor went on to another. Its page is next.
+        wall.style.visibility = 'hidden';
+        window.addEventListener('popstate', () => location.assign(link.href), { once: true });
+      }
+      history.back();
     });
     pswp.on('destroy', () => {
-      origin(pswp).focus({ preventScroll: true });
-      opener = undefined;
+      const photo = onPage(links[pswp.currIndex]) ?? large[0];
+      photo?.focus({ preventScroll: true });
       history.scrollRestoration = 'auto';
     });
   });
 
+  // After a reload a photo has its own page, and the browser takes that for the page before too.
+  const page = location.pathname;
+  if (history.state?.viewer) history.replaceState(null, '');
   window.addEventListener('popstate', () => {
     const { pswp } = lightbox;
-    const index = links.findIndex((link) => link.href === location.href);
-    if (!history.state?.viewer) {
-      pswp?.close();
-    } else if (pswp) {
-      pswp.goTo(index);
-    } else if (index >= 0) {
-      lightbox.loadAndOpen(index, { gallery: wall });
-    }
+    if (history.state?.viewer) {
+      if (pswp) pswp.goTo(links.findIndex((link) => link.href === location.href));
+      else open(location.href);
+    } else if (location.pathname === page) pswp?.close();
+    else location.reload();
+  });
+  window.addEventListener('pageshow', () => {
+    wall.style.visibility = '';
   });
 
   lightbox.init();

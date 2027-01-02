@@ -1,119 +1,109 @@
 ---
-import Frame from '../components/Frame.astro';
-import Opening from '../components/Opening.astro';
+import Label from '../components/Label.astro';
+import LargePhoto from '../components/LargePhoto.astro';
 import Viewer from '../components/Viewer.astro';
 import Base from '../layouts/Base.astro';
-import { getAlbums } from '../lib/albums.ts';
+import { getAlbums, getTitles, type Photo } from '../lib/albums.ts';
 import { getSite } from '../lib/site.ts';
+import { LARGE_ON_PHONE } from '../lib/sizes.ts';
 import { websiteData } from '../lib/structured-data.ts';
-import { hang, HOME } from '../lib/wall.ts';
 
 const site = await getSite();
 const { t } = site;
-const albums = (await getAlbums()).map((album) => ({
-  ...album,
-  places: hang(
-    album.photos.map(({ width, height }) => ({ ratio: width / height })),
-    HOME,
-  ),
-}));
+const albums = await getAlbums();
+const photos = albums.flatMap((album) => album.photos.map((photo) => ({ photo, album })));
+
+/** As wide as the styles below make it. */
+const sizes = ({ ratio }: Photo) => {
+  const part = Math.min(1, 0.75 * ratio).toFixed(3);
+  return [
+    `(min-width: 1200px) calc(min(86vw - 23rem, 50rem) * ${part})`,
+    `(min-width: 760px) calc((86vw - 16rem) * ${part})`,
+    LARGE_ON_PHONE,
+    'calc(100vw - 1.5rem)',
+  ].join(', ');
+};
 ---
 
 <Base
   preview={albums.find((album) => album.cover)?.cover?.preview}
-  display={albums.length ? '' : t.noAlbums}
+  display={await getTitles()}
   jsonLd={websiteData(site)}
-  home
 >
-  {albums.length > 0 ? (
+  <h1 class="visually-hidden">{site.name}</h1>
+  {photos.length > 0 ? (
     <Viewer>
-      <div class="wall">
-        <Opening albums={albums} />
-        {albums.map(({ href, title, facts, photos, places }, i) => (
-          <section data-album>
-            <header>
-              <h2>
-                <a href={href}>{title}</a>
-              </h2>
-              <p class="meta">
-                {facts.map((fact) => (
-                  <>
-                    <span>{fact}</span>{' '}
-                  </>
-                ))}
-              </p>
-            </header>
-            <ol role="list">
-              {photos.map((photo, j) => (
-                <Frame photo={photo} wall={HOME} places={places[j]} eager={i === 0 && j < 4} />
-              ))}
-            </ol>
-          </section>
+      <ol role="list">
+        {photos.map(({ photo, album }, i) => (
+          <li>
+            <div class="box">
+              <LargePhoto photo={photo} sizes={sizes(photo)} eager={i === 0} listed />
+            </div>
+            <Label photo={photo} album={album} />
+          </li>
         ))}
-      </div>
+      </ol>
     </Viewer>
   ) : (
-    <div class="empty">
-      <h1 class="visually-hidden">{site.name}</h1>
-      <h2>{t.noAlbums}</h2>
+    <div class="column empty">
+      <p>{t.noAlbums}</p>
       <p>{t.noAlbumsText}</p>
     </div>
   )}
 </Base>
 
-<script>
-  import '../scripts/home.ts';
-</script>
-
 <style>
-  /* Photos from edge to edge, with no more than a line between them. */
-  .wall {
-    /* A phone held sideways has its camera here. */
-    --margin: max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
-    --gutter: var(--space-4);
-    --outline-offset: 0px;
-    --scroll-margin: calc(var(--header) + var(--space-8)) var(--space-8) var(--space-8);
-    padding-bottom: var(--space-32);
-  }
-  section {
-    padding: 0 var(--margin) var(--space-16);
-  }
-  header {
-    display: flex;
-    align-items: baseline;
-    gap: var(--space-12);
-    padding-inline: var(--space-4);
-  }
-  h2 {
-    font: var(--type-group);
-  }
-  h2 a {
-    display: inline-block;
-    line-height: 2.75rem;
-    text-decoration: none;
-  }
-  h2 a:hover {
-    text-decoration: underline;
-  }
   ol {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--gutter);
+    display: grid;
+    gap: var(--space-64);
+    padding-inline: var(--edge);
+  }
+  li {
+    display: grid;
+    gap: var(--space-8);
   }
   .empty {
-    padding: var(--space-128) var(--margin);
+    padding-block: var(--space-32);
     color: var(--muted);
   }
-  .empty h2 {
-    color: var(--ink);
-    font: var(--type-title);
+
+  @media (min-width: 760px) {
+    /* A photo and its label take turns in standing on the left, never far from the middle. */
+    ol {
+      --indent: 3rem;
+      --text: 11.5rem;
+      width: min(86%, 73rem);
+      margin-inline: auto;
+      padding: var(--space-32) 0 var(--space-64);
+    }
+    li {
+      grid-template-columns: minmax(0, 1fr) var(--text);
+      align-items: center;
+      column-gap: var(--space-24);
+      padding-left: var(--indent);
+    }
+    li:nth-child(even) {
+      grid-template-columns: var(--text) minmax(0, 1fr);
+      padding: 0 var(--indent) 0 0;
+    }
+    li:nth-child(even) > .box {
+      order: 1;
+    }
+    /* Every photo gets the same room, whether it is wide or tall. */
+    .box {
+      --room: min(75%, 84svh);
+      display: grid;
+      align-items: center;
+      aspect-ratio: 4 / 3;
+    }
   }
   @media (min-width: 1200px) {
-    .wall {
-      --margin: var(--space-16);
+    ol {
+      --indent: 6rem;
+      --text: 14rem; /* A long lens name fits into one line. */
     }
-    header {
-      padding-inline: 0;
+    li {
+      column-gap: var(--space-48);
     }
   }
 </style>

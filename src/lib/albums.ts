@@ -14,6 +14,10 @@ type PhotoData = AlbumData['photos'][number];
 
 export interface Photo extends Omit<PhotoData, 'file' | 'key' | 'alt' | 'exif'> {
   alt: string;
+  /** What a page calls it: its title, or else its place in the album. */
+  heading: string;
+  /** Width divided by height. */
+  ratio: number;
   /** Focal length, aperture, shutter speed and ISO, ready to display. */
   exposure: string[];
   /** The day it was taken, like `2026.12.23`. */
@@ -33,8 +37,8 @@ export interface Album extends Omit<AlbumData, 'photos' | 'cover' | 'sortKey'> {
   href: string;
   /** The introduction without markup. */
   summary: string;
-  /** Place, month and number of photos, for the small print under the title. */
-  facts: string[];
+  /** Its date as the pages show it, like `2026.12`. */
+  month?: string;
   photos: Photo[];
   cover?: Photo;
 }
@@ -78,6 +82,8 @@ async function resolvePhoto(photo: PhotoData, slug: string, fallbackAlt: string)
   return {
     ...rest,
     alt: alt || photo.title || fallbackAlt,
+    heading: photo.title || fallbackAlt,
+    ratio: +(width / height).toFixed(4),
     exposure: exposure(photo, t.equivalent),
     day: takenAt && shortDate(takenAt, 'day'),
     href: `/albums/${encodeURIComponent(slug)}/${encodeURIComponent(photo.id)}/`,
@@ -104,11 +110,7 @@ async function resolveAlbum({ id: slug, data }: CollectionEntry<'albums'>): Prom
     slug,
     href: `/albums/${encodeURIComponent(slug)}/`,
     summary: plainText(data.intro),
-    facts: [
-      data.location,
-      data.date && shortDate(data.date, 'month'),
-      t.photos(photos.length),
-    ].filter((fact): fact is string => Boolean(fact)),
+    month: data.date && shortDate(data.date, 'month'),
     photos,
     cover:
       coverIndex >= 0 ? photos[coverIndex] : cover && (await resolvePhoto(cover, slug, data.title)),
@@ -127,4 +129,10 @@ async function loadAlbums(): Promise<Album[]> {
 export function getAlbums(): Promise<Album[]> {
   if (import.meta.env.DEV) return loadAlbums();
   return (albums ??= loadAlbums());
+}
+
+/** The titles of all photos in one text, for the typeface they are set in. */
+export async function getTitles(): Promise<string> {
+  const photos = (await getAlbums()).flatMap((album) => album.photos);
+  return photos.map((photo) => photo.heading).join('');
 }

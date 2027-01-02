@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { photoId, plainText, shorten, titleFromSlug, uniqueIds } from './text.ts';
+import { photoId, plainText, shorten, tally, titleFromSlug, uniqueIds } from './text.ts';
 
 describe('photoId', () => {
   it('uses the file name without folder or extension', () => {
@@ -17,6 +17,12 @@ describe('photoId', () => {
 describe('uniqueIds', () => {
   it('numbers repeats without colliding with real names', () => {
     expect(uniqueIds(['a', 'a', 'a-2', 'b'])).toEqual(['a', 'a-2', 'a-2-2', 'b']);
+  });
+});
+
+describe('tally', () => {
+  it('lists every value once, the most frequent first', () => {
+    expect(tally(['27mm', undefined, '16-55mm', '16-55mm', ''])).toEqual(['16-55mm', '27mm']);
   });
 });
 

@@ -1,44 +1,43 @@
 ---
 import { getSite } from '../lib/site.ts';
+import Icon from './Icon.astro';
 
-interface Props {
-  /** On the home page: stays at the top of the window, and names the album below it. */
-  home?: boolean;
-}
-
-const { home = false } = Astro.props;
 const { name, t, theme } = await getSite();
 const here = Astro.url.pathname.replace(/\/?$/, '/');
-const links = [
-  { href: '/', label: t.albums },
-  { href: '/about/', label: t.aboutShort },
-];
+
+/** The same photos three ways: one at a time, many at once, and album by album. */
+const views = [
+  { href: '/', label: t.allPhotos, icon: 'photo' },
+  { href: '/grid/', label: t.grid, icon: 'grid' },
+  { href: '/albums/', label: t.albums, icon: 'album' },
+] as const;
+/** An album and its photos belong to the last of them. */
+const current = (href: string) =>
+  here === href ? 'page' : href !== '/' && here.startsWith(href) ? 'true' : undefined;
 ---
 
-<header class:list={{ home }} data-clear={home ? '' : undefined}>
-  <a class="name" href="/">
-    {name}
-  </a>
-  {home && <a class="album" data-here aria-hidden="true" tabindex="-1" hidden />}
-  <nav>
-    {links.map(({ href, label }) => (
-      <a href={href} aria-current={here === href ? 'page' : undefined}>
-        {label}
-      </a>
-    ))}
-  </nav>
-  <button
-    type="button"
-    data-theme-switch
-    aria-pressed={theme === 'dark' ? 'true' : 'false'}
-    aria-label={t.darkTheme}
-    title={t.darkTheme}
-  >
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <circle cx="8" cy="8" r="6.5"></circle>
-      <path d="M8 1.5a6.5 6.5 0 0 1 0 13z"></path>
-    </svg>
-  </button>
+<header data-header>
+  <div class="column">
+    <a class="name" href="/">
+      {name}
+    </a>
+    <nav>
+      {views.map(({ href, label, icon }) => (
+        <a href={href} aria-label={label} title={label} aria-current={current(href)}>
+          <Icon name={icon} />
+        </a>
+      ))}
+    </nav>
+    <button
+      type="button"
+      data-theme-switch
+      aria-pressed={theme === 'dark' ? 'true' : 'false'}
+      aria-label={t.darkTheme}
+      title={t.darkTheme}
+    >
+      <Icon name="theme" />
+    </button>
+  </div>
 </header>
 
 <script>
@@ -79,110 +78,86 @@ const links = [
   window.addEventListener('storage', catchUp);
   window.addEventListener('pageshow', catchUp);
   catchUp();
+
+  /** The header makes room while someone scrolls down, and is back as soon as they scroll up. */
+  const header = document.querySelector<HTMLElement>('[data-header]');
+  let before = scrollY;
+  window.addEventListener(
+    'scroll',
+    () => {
+      const now = Math.max(0, scrollY); // Safari goes past the top and bounces back
+      if (!header || Math.abs(now - before) < 8) return;
+      header.toggleAttribute('data-away', now > before && now > header.offsetHeight);
+      before = now;
+    },
+    { passive: true },
+  );
 </script>
 
 <style>
   header {
-    position: relative;
+    position: sticky;
+    top: 0;
     z-index: 1;
-    display: flex;
-    align-items: center;
-    gap: var(--space-24);
-    height: var(--header);
-    padding-inline: var(--edge);
-    font: var(--type-ui);
+    background: var(--canvas);
+    transition: transform var(--base) var(--ease);
   }
-  a {
-    line-height: 2.75rem;
-    text-decoration: none;
-    white-space: nowrap;
+  header[data-away]:not(:focus-within) {
+    transform: translateY(-100%);
   }
-  .name,
-  .album {
-    overflow: hidden;
-    font-weight: 600;
-    text-overflow: ellipsis;
+  /* Nobody would take it away, so it goes along with the page. */
+  @media (scripting: none) {
+    header {
+      position: relative;
+    }
   }
-  .name {
-    margin-right: auto;
-  }
+  div,
   nav {
     display: flex;
-    gap: var(--space-24);
+    align-items: center;
   }
-  /* Room for a finger on both sides of a short word. */
-  nav a {
-    margin-inline: calc(-1 * var(--space-8));
-    padding-inline: var(--space-8);
+  .name {
+    overflow: hidden;
+    margin-right: auto;
+    line-height: var(--header);
+    text-decoration: none;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
+  nav a,
   button {
     display: grid;
     place-items: center;
     flex: none;
     width: 2.75rem;
     height: 2.75rem;
-    margin-inline: -0.875rem;
     padding: 0;
   }
+  nav a:focus-visible,
   button:focus-visible {
-    outline-offset: -6px;
+    outline-offset: -4px;
   }
+  button {
+    /* The circle ends where the column does. */
+    margin-right: calc(-1 * var(--space-12));
+  }
+  .name,
   nav a,
   button {
-    color: var(--muted);
     transition: color var(--fast) var(--ease);
+  }
+  nav a,
+  button,
+  .name:hover {
+    color: var(--muted);
   }
   nav a:hover,
   nav a[aria-current],
   button:hover {
     color: var(--ink);
   }
-  circle {
-    fill: none;
-    stroke: currentColor;
-  }
-  path {
-    fill: currentColor;
-  }
-
-  /* Photos pass below it. At the top of the page there are none, only their light. */
-  .home {
-    position: sticky;
-    top: 0;
-    background: var(--canvas);
-    transition: background-color var(--fast) var(--ease);
-  }
-  .home[data-clear] {
-    background: transparent;
-  }
-  /* That light can be as bright as the quieter colour. */
-  .home[data-clear] :is(nav a, button) {
-    color: var(--ink);
-  }
-  /* src/scripts/home.ts does both, and without it the header goes along with the page. */
-  @media (scripting: none) {
-    .home {
-      position: relative;
-    }
-  }
-  .album[hidden] {
-    display: none;
-  }
-  @media (max-width: 759px) {
-    /* No room for both names. */
-    .album {
-      margin-right: auto;
-    }
-    .name:has(+ .album:not([hidden])) {
-      display: none;
-    }
-  }
-  @media (min-width: 760px) {
-    .album {
-      position: absolute;
-      left: 50%;
-      max-width: 50%;
-      transform: translateX(-50%);
-    }
+  nav a[aria-current] :global(svg) {
+    fill: var(--line);
+    stroke-width: 1.5;
   }
 </style>

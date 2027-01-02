@@ -1,3 +1,21 @@
+/* Around the viewer, and around the label on the page that measures the room for its text. */
+.pswp,
+[data-viewer] {
+  --margin: max(1.25rem, env(safe-area-inset-left), env(safe-area-inset-right));
+}
+@media (min-width: 760px) {
+  .pswp,
+  [data-viewer] {
+    --margin: 2.5rem;
+  }
+}
+@media (min-width: 1200px) {
+  .pswp,
+  [data-viewer] {
+    --margin: 4rem;
+  }
+}
+
 /* A darkroom with one photograph lit, whatever the theme of the page. */
 .pswp {
   --canvas: #0a0a0a;
@@ -22,7 +40,7 @@
   height: auto;
   margin: 0;
   color: var(--muted);
-  font: var(--type-meta);
+  font: var(--type-text);
   line-height: 3.5rem;
   text-shadow: none;
   opacity: 1;
@@ -106,7 +124,7 @@
   display: grid;
   gap: var(--space-8) var(--space-32);
   padding: 0 var(--margin) max(var(--space-24), env(safe-area-inset-bottom));
-  font: var(--type-ui);
+  font: var(--type-text);
   visibility: hidden;
 }
 /* Swipes pass through it to the photo, but with a mouse its text can be selected. */
@@ -123,10 +141,12 @@
   text-wrap: balance;
   overflow-wrap: anywhere;
 }
-.pswp__label > div {
+.pswp__label > div,
+.pswp__label > div > p {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--space-4) var(--space-16);
+  gap: 0 var(--space-16);
+  color: var(--muted);
 }
 .pswp__label > div:not(:empty) {
   animation: viewer-appear var(--base) var(--ease);

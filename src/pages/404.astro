@@ -5,25 +5,29 @@ import { getSite } from '../lib/site.ts';
 const { t } = await getSite();
 ---
 
-<Base title={t.notFound} display={t.notFound} hidden>
-  <div class="page">
+<Base title={t.notFound} hidden>
+  <div class="column">
     <h1>{t.notFound}</h1>
     <p>{t.notFoundText}</p>
     <p>
-      <a href="/">{t.seeAlbums}</a>
+      <a href="/albums/">{t.seeAlbums}</a>
     </p>
   </div>
 </Base>
 
 <style>
-  .page {
-    display: grid;
-    gap: var(--space-16);
-    padding: var(--space-128) var(--margin);
+  div {
+    padding-block: var(--space-16) var(--space-64);
+    color: var(--muted);
+  }
+  h1 {
+    margin-bottom: var(--space-20);
+    color: var(--ink);
   }
   a {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
+    color: var(--ink);
   }
 </style>

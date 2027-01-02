@@ -1,0 +1,96 @@
+---
+/** Small photos in rows that fill the column. Each leads to its own page. */
+import type { Photo } from '../lib/albums.ts';
+import { SMALL_ON_PHONE } from '../lib/sizes.ts';
+import { slide } from '../lib/slide.ts';
+import { hang, type Place } from '../lib/wall.ts';
+import Picture from './Picture.astro';
+
+interface Props {
+  photos: Photo[];
+  /** Shows no others than those from one place in the list up to another. */
+  only?: [from: number, to: number];
+  /** Gives each photo an address on this page. */
+  anchors?: boolean;
+  /** How many are in view when the page opens. */
+  eager?: number;
+  /** The viewer goes through all of them, those that are not shown included. */
+  listed?: boolean;
+}
+
+const { photos, only, anchors = false, eager = 0, listed = false } = Astro.props;
+const [from, to] = only ?? [0, photos.length];
+const places = hang(
+  // A large photo is large on the page of its album alone.
+  photos.slice(from, to).map(({ ratio, featured }) => ({ ratio, featured: featured && !only })),
+);
+
+/** A hair less than its share, so that rounding never pushes a photo into the next row. */
+const width = ({ share, count }: Place) =>
+  `calc((100% - ${count - 1} * var(--gutter)) * ${+share.toFixed(6)} - 0.02px)`;
+
+const sizes = ({ narrow, wide }: { narrow: Place; wide: Place }) =>
+  [
+    `(min-width: 760px) calc(min(100vw - 1.5rem, 50rem) * ${wide.share.toFixed(3)})`,
+    ...(narrow.share < 0.6 ? [SMALL_ON_PHONE] : []),
+    `calc((100vw - 1.5rem) * ${narrow.share.toFixed(3)})`,
+  ].join(', ');
+---
+
+<ol class="column" role="list">
+  {photos.map((photo, i) => {
+    const place = i < to ? places[i - from] : undefined;
+    return (
+      <li
+        id={anchors ? photo.id : undefined}
+        style={place && `--narrow:${width(place.narrow)};--wide:${width(place.wide)}`}
+        hidden={!place}
+      >
+        <a
+          href={photo.href}
+          style={`--ratio:${photo.ratio};background:${photo.color}`}
+          {...(listed ? slide(photo) : {})}
+        >
+          <Picture photo={photo} sizes={place ? sizes(place) : '100vw'} eager={i < eager} />
+        </a>
+      </li>
+    );
+  })}
+</ol>
+
+<style>
+  ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gutter);
+  }
+  li {
+    width: var(--narrow);
+    scroll-margin-block: calc(var(--header) + var(--space-8)) var(--space-24);
+  }
+  a {
+    display: block;
+    /* A large photo never grows past the height of the window. */
+    max-width: calc(84svh * var(--ratio));
+    margin-inline: auto;
+    outline: 1px solid transparent;
+    transition: outline-color var(--fast) var(--ease);
+  }
+  @media (hover: hover) {
+    a:hover {
+      outline-color: var(--line-strong);
+    }
+  }
+  /* On top of the photos around it, which may be as dark as the line. */
+  a:focus-visible {
+    position: relative;
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--canvas);
+  }
+  @media (min-width: 760px) {
+    li {
+      width: var(--wide);
+    }
+  }
+</style>

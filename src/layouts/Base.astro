@@ -1,5 +1,5 @@
 ---
-import interUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import monoUrl from '@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2?url';
 import '../styles/global.css';
 import gallery from '#gallery';
 import Footer from '../components/Footer.astro';
@@ -20,19 +20,9 @@ interface Props {
   jsonLd?: object;
   /** Keeps the page out of search results. */
   hidden?: boolean;
-  /** The home page, where the header stays and names the album below it. */
-  home?: boolean;
 }
 
-const {
-  title,
-  description,
-  preview,
-  display = '',
-  jsonLd,
-  hidden = false,
-  home = false,
-} = Astro.props;
+const { title, description, preview, display = '', jsonLd, hidden = false } = Astro.props;
 const site = await getSite();
 const fullTitle = title ? `${title} | ${site.name}` : site.name;
 const summary = shorten(description || site.description);
@@ -64,7 +54,7 @@ const canvas = { dark: '#0d0d0d', light: '#f8f7f4' }[site.theme];
         }
       </style>
     </noscript>
-    <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={monoUrl} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
@@ -96,7 +86,7 @@ const canvas = { dark: '#0d0d0d', light: '#f8f7f4' }[site.theme];
     <a class="skip" href="#content">
       {site.t.skip}
     </a>
-    <Header home={home} />
+    <Header />
     <main id="content" tabindex="-1">
       <slot />
     </main>
@@ -124,7 +114,6 @@ const canvas = { dark: '#0d0d0d', light: '#f8f7f4' }[site.theme];
     z-index: 10;
     padding: var(--space-12) var(--space-16);
     background: var(--surface);
-    font: var(--type-ui);
     transform: translateY(-200%);
   }
   .skip:focus {

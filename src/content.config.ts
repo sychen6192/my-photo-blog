@@ -19,8 +19,8 @@ const albums = defineCollection({
       height: z.number().positive(),
       /** Average colour, shown while the photo loads. */
       color: z.string(),
-      /** The photo on a few pixels, as a data address. */
-      blur: z.string().optional(),
+      /** A few colours that tell most about the photo, the strongest first. */
+      colors: z.array(z.string()).default([]),
       camera: z.string().optional(),
       lens: z.string().optional(),
       exif: z.string().optional(),

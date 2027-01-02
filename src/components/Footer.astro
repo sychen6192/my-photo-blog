@@ -5,14 +5,11 @@ const { links, owner, t } = await getSite();
 const year = new Date().getFullYear();
 ---
 
-<footer>
+<footer class="column">
   <p>
     © {year} {owner}
   </p>
   <ul>
-    <li>
-      <a href="/">{t.albums}</a>
-    </li>
     <li>
       <a href="/about/">{t.aboutShort}</a>
     </li>
@@ -31,29 +28,27 @@ const year = new Date().getFullYear();
 
 <style>
   footer {
-    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--space-4) var(--space-32);
-    padding: var(--space-32) var(--edge) max(var(--space-32), env(safe-area-inset-bottom));
-    background: var(--canvas);
+    gap: 0 var(--space-32);
+    padding-block: var(--space-12) max(var(--space-16), env(safe-area-inset-bottom));
     color: var(--muted);
-    font: var(--type-ui);
   }
   ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 var(--space-24);
+    /* Room for a finger on both sides of a short word. */
+    margin-inline: calc(-1 * var(--space-12));
   }
   a {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
+    min-width: 2.75rem;
     min-height: 2.75rem;
-    /* Room for a finger on both sides of a short word. */
-    margin-inline: calc(-1 * var(--space-8));
-    padding-inline: var(--space-8);
+    padding-inline: var(--space-12);
     text-decoration: none;
     transition: color var(--fast) var(--ease);
   }

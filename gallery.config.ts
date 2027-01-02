@@ -18,6 +18,5 @@ export default defineGallery({
     description: 'Fujifilm X-T50で撮った、旅と街の写真。',
     owner: 'cloud.filmz',
     locale: 'ja',
-    theme: 'dark',
   },
 });

@@ -196,9 +196,13 @@ if (album && links.length) {
   const follow = (pswp: PhotoSwipe) => {
     const link = links[pswp.currIndex];
     const entry = [{ viewer: true }, '', link.href] as const;
-    if (history.state?.viewer) history.replaceState(...entry);
-    else history.pushState(...entry);
-    document.title = `${caption(link)}, ${albumTitle}`;
+    try {
+      if (history.state?.viewer) history.replaceState(...entry);
+      else history.pushState(...entry);
+    } catch {
+      // Safari refuses after a hundred photos in half a minute, and lets go again later.
+    }
+    document.title = `${caption(link)} | ${albumTitle}`;
   };
 
   /** Photos grow by a hair as they appear. */

@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 const ALBUM = '/albums/ridge-lines/';
 const FIRST = `${ALBUM}01-first-light/`;
 const SECOND = `${ALBUM}02-valley-fog/`;
+const PAGES = ['/', ALBUM, FIRST, '/about/', '/no-such-page'];
 
 const viewer = (page: Page) => page.locator('.pswp');
 const label = (page: Page) => viewer(page).locator('.pswp__label');
@@ -11,6 +12,11 @@ const controls = (page: Page) => page.locator('.pswp--ui-visible');
 const cameraData = (page: Page) => viewer(page).getByRole('button', { name: 'Camera data' });
 const frame = (page: Page, id: string) => page.locator(`[id="${id}"]`);
 const path = (page: Page) => new URL(page.url()).pathname;
+const overflow = (page: Page) =>
+  page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    return scrollWidth - clientWidth;
+  });
 
 /** Where the photos stand on the page, and how far each is from its own shape (1 is exact). */
 const boxes = (photos: Locator) =>
@@ -32,17 +38,52 @@ const tooClose = (page: Page) =>
     const photo = root.querySelector('[aria-hidden="false"] .pswp__img')!.getBoundingClientRect();
     const parts = root.querySelectorAll('.pswp__counter, .pswp__label p, button path');
     const text = document.createRange();
-    return [...parts]
-      .filter((part) => part.checkVisibility({ visibilityProperty: true }))
-      .filter((part) => {
-        text.selectNodeContents(part);
-        const box = (part.matches('path') ? part : text).getBoundingClientRect();
-        const across = Math.max(photo.left - box.right, box.left - photo.right);
-        const down = Math.max(photo.top - box.bottom, box.top - photo.bottom);
-        return Math.max(across, down) < 15.5;
-      })
-      .map((part) => part.textContent || part.closest('button')!.title);
+    return (
+      [...parts]
+        .filter((part) => part.checkVisibility({ visibilityProperty: true }))
+        // On a phone the arrows are there for screen readers alone.
+        .filter((part) => getComputedStyle(part.closest('button') ?? part).clipPath === 'none')
+        .filter((part) => {
+          text.selectNodeContents(part);
+          const box = (part.matches('path') ? part : text).getBoundingClientRect();
+          const across = Math.max(photo.left - box.right, box.left - photo.right);
+          const down = Math.max(photo.top - box.bottom, box.top - photo.bottom);
+          return Math.max(across, down) < 15.5;
+        })
+        .map((part) => part.textContent || part.closest('button')!.title)
+    );
   });
+
+/** Links and buttons that a finger would miss, 21px off their middle. */
+const tooSmall = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('a[href]:not(.skip, .prose a), button')]
+      .filter((control) => control.checkVisibility({ visibilityProperty: true }))
+      .filter((control) => {
+        control.scrollIntoView({ block: 'center' });
+        const { left, top, width, height } = control.getBoundingClientRect();
+        const [x, y] = [left + width / 2, top + height / 2];
+        return [
+          [x - 21, y],
+          [x + 21, y],
+          [x, y - 21],
+          [x, y + 21],
+        ].some(([x, y]) => !control.contains(document.elementFromPoint(x, y)));
+      })
+      .map((control) => control.textContent!.trim() || control.ariaLabel),
+  );
+
+/** Everything on the page that would take its time, when visitors asked for stillness. */
+const moving = (page: Page) =>
+  page.evaluate(() =>
+    [...document.querySelectorAll('*')]
+      .filter((element) => {
+        const { transitionDuration, animationName, animationDuration } = getComputedStyle(element);
+        const lasts = (times: string) => times.split(', ').some((time) => parseFloat(time) > 0);
+        return lasts(transitionDuration) || (animationName !== 'none' && lasts(animationDuration));
+      })
+      .map((element) => element.className || element.tagName),
+  );
 
 type Point = [x: number, y: number];
 
@@ -321,6 +362,31 @@ test.describe('viewer', () => {
     await page.touchscreen.tap(width / 2, 80);
     await expect(viewer(page)).toHaveCount(0);
   });
+
+  test('steps through the album for screen readers too', async ({ page }) => {
+    await page.goto(ALBUM);
+    await page.getByRole('link', { name: 'First light' }).click();
+    await expect(controls(page)).toBeVisible();
+    await viewer(page).getByRole('button', { name: 'Next photo' }).dispatchEvent('click');
+    await expect(label(page)).toHaveText('Fog in the valley');
+  });
+
+  test('carries on when the browser refuses another address', async ({ page }) => {
+    await page.goto(ALBUM);
+    await page.getByRole('link', { name: 'First light' }).click();
+    await expect(controls(page)).toBeVisible();
+    await page.evaluate(() => {
+      history.replaceState = () => {
+        throw new DOMException('More than 100 times per 30 seconds', 'SecurityError');
+      };
+    });
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(label(page)).toHaveText('Noon haze');
+    await page.keyboard.press('Escape');
+    await expect(viewer(page)).toHaveCount(0);
+    expect(path(page)).toBe(ALBUM);
+  });
 });
 
 test.describe('photo page', () => {
@@ -331,6 +397,32 @@ test.describe('photo page', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Fog in the valley');
     await page.keyboard.press('ArrowLeft');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('First light');
+  });
+
+  test('takes the keyboard through things in the order they stand in', async ({ page }) => {
+    await page.goto(SECOND);
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'Skip to content' })).toBeInViewport();
+    await page.keyboard.press('Enter');
+    for (const name of ['Previous photo', 'Next photo', 'See all of Ridge lines']) {
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('link', { name })).toBeFocused();
+    }
+  });
+
+  test('shows the whole photo on a phone held sideways or unfolded', async ({ page }) => {
+    for (const address of [FIRST, SECOND]) {
+      await page.goto(address);
+      for (const size of [
+        { width: 667, height: 375 },
+        { width: 673, height: 841 },
+      ]) {
+        await page.setViewportSize(size);
+        const [photo] = await boxes(page.locator('[data-photo] img'));
+        expect(photo.height).toBeLessThanOrEqual(size.height);
+        expect(photo.stretch).toBeCloseTo(1, 2);
+      }
+    }
   });
 
   test('tells how the photo was taken', async ({ page }) => {
@@ -401,8 +493,36 @@ test('every photo can be reached without JavaScript', async ({ browser, baseURL 
   await context.close();
 });
 
+for (const address of PAGES) {
+  test(`${address} suits the narrowest and the widest screens, and any finger`, async ({
+    page,
+  }) => {
+    await page.goto(address);
+    for (const width of [320, 1920]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+      expect(await tooSmall(page)).toEqual([]);
+    }
+  });
+}
+
+test('nothing moves for visitors who prefer stillness', async ({ page }) => {
+  for (const address of PAGES) {
+    await page.goto(address);
+    expect(await moving(page)).toEqual([]);
+  }
+  await page.goto(ALBUM);
+  await page.getByRole('link', { name: 'First light' }).click();
+  await expect(controls(page)).toBeVisible();
+  for (const key of ['i', 'ArrowRight', 'z', 'z']) {
+    await page.keyboard.press(key);
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+  }
+  expect(await moving(page)).toEqual([]);
+});
+
 for (const theme of ['dark', 'light']) {
-  for (const address of ['/', ALBUM, FIRST, '/about/', '/no-such-page']) {
+  for (const address of PAGES) {
     test(`${address} is accessible and fits the screen on a ${theme} background`, async ({
       page,
     }) => {
@@ -414,11 +534,7 @@ for (const theme of ['dark', 'light']) {
       expect(
         violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(' ')}`),
       ).toEqual([]);
-      const overflow = await page.evaluate(() => {
-        const { scrollWidth, clientWidth } = document.documentElement;
-        return scrollWidth - clientWidth;
-      });
-      expect(overflow).toBeLessThanOrEqual(0);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
     });
   }
 }

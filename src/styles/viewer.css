@@ -55,6 +55,13 @@
   width: 4rem;
   height: 60%;
 }
+/* Fingers swipe, but a screen reader on a phone needs something to press. */
+.pswp--touch .pswp__button--arrow {
+  visibility: visible;
+}
+.pswp--touch:not(.pswp--has_mouse) .pswp__button--arrow:not(:focus-visible) {
+  clip-path: inset(50%);
+}
 
 .pswp__icn {
   color: inherit;
@@ -84,6 +91,7 @@
   fill: currentColor;
   stroke: none;
   animation: none;
+  transition: opacity var(--base) var(--ease);
 }
 @media (prefers-reduced-motion: no-preference) {
   .pswp__preloader--active .pswp__icn {

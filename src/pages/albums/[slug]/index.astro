@@ -33,7 +33,7 @@ const wide = composeWall(items, WIDE);
 
 <Base
   title={album.title}
-  description={album.summary || [album.title, ...album.facts].join(', ')}
+  description={album.summary || [album.title, ...album.facts].join(' · ')}
   preview={(album.cover ?? photos[0])?.preview}
   display={[album.title, next?.title, album.intro.includes('<h') ? album.summary : ''].join('')}
   jsonLd={albumData(site, album)}

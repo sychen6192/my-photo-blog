@@ -46,10 +46,10 @@ const request = site.request
 ---
 
 <Base
-  title={photo.title ? `${photo.title}, ${album.title}` : heading}
+  title={photo.title ? `${photo.title} | ${album.title}` : heading}
   description={[photo.alt, album.title, ...photo.exposure]
     .filter((part, i, all) => part && all.indexOf(part) === i)
-    .join(', ')}
+    .join(' · ')}
   preview={photo.preview}
   display={heading}
   jsonLd={photoData(site, photo, album)}
@@ -72,6 +72,24 @@ const request = site.request
         data-fade
       />
     </div>
+
+    <nav aria-label={album.title}>
+      {previous ? (
+        <a href={previous.href} rel="prev" data-step="-1">
+          {t.previous}
+        </a>
+      ) : (
+        <span></span>
+      )}
+      <span class="place">{place}</span>
+      {next ? (
+        <a href={next.href} rel="next" data-step="1">
+          {t.next}
+        </a>
+      ) : (
+        <span></span>
+      )}
+    </nav>
 
     <div class="label">
       <div class="title">
@@ -107,24 +125,6 @@ const request = site.request
         </li>
       </ul>
     </div>
-
-    <nav aria-label={album.title}>
-      {previous ? (
-        <a href={previous.href} rel="prev" data-step="-1">
-          {t.previous}
-        </a>
-      ) : (
-        <span></span>
-      )}
-      <span class="place">{place}</span>
-      {next ? (
-        <a href={next.href} rel="next" data-step="1">
-          {t.next}
-        </a>
-      ) : (
-        <span></span>
-      )}
-    </nav>
   </article>
 </Base>
 
@@ -133,12 +133,9 @@ const request = site.request
 </script>
 
 <style>
-  article {
-    display: grid;
-  }
   .stage {
-    position: relative;
     aspect-ratio: var(--ratio);
+    margin-inline: auto;
   }
   img {
     width: 100%;
@@ -149,7 +146,6 @@ const request = site.request
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    order: 1;
     margin-inline: var(--margin);
     border-bottom: 1px solid var(--line);
     font: var(--type-ui);
@@ -175,7 +171,6 @@ const request = site.request
   .label {
     display: grid;
     gap: var(--space-24);
-    order: 2;
     padding: var(--space-24) var(--margin) var(--space-48);
     font: var(--type-ui);
   }
@@ -219,11 +214,16 @@ const request = site.request
     display: none;
   }
 
+  /* The whole photo fits into the window, unless that is as narrow as a phone. */
+  @media (min-aspect-ratio: 7/10) {
+    .stage {
+      max-width: calc(100svh * var(--ratio));
+    }
+  }
   @media (min-width: 760px) {
     /* The photo is as large as the window allows with its title still in view. */
     .stage {
       width: min(100%, max(20rem, 100svh - 14rem) * var(--ratio));
-      margin-inline: auto;
     }
     .label {
       grid-template-columns: minmax(0, 1fr) auto;

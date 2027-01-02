@@ -1,11 +1,12 @@
 ---
 import type { GetStaticPaths } from 'astro';
 import Frame from '../../../components/Frame.astro';
+import Viewer from '../../../components/Viewer.astro';
 import Base from '../../../layouts/Base.astro';
 import { getAlbums, type Album } from '../../../lib/albums.ts';
 import { getSite } from '../../../lib/site.ts';
 import { albumData } from '../../../lib/structured-data.ts';
-import { composeWall, MEDIUM, NARROW, WIDE } from '../../../lib/wall.ts';
+import { ALBUM, hang } from '../../../lib/wall.ts';
 
 export const getStaticPaths = (async () => {
   const albums = await getAlbums();
@@ -25,10 +26,10 @@ const site = await getSite();
 const { t } = site;
 const { photos } = album;
 
-const items = photos.map(({ width, height, featured }) => ({ ratio: width / height, featured }));
-const narrow = composeWall(items, NARROW);
-const medium = composeWall(items, MEDIUM);
-const wide = composeWall(items, WIDE);
+const places = hang(
+  photos.map(({ width, height, featured }) => ({ ratio: width / height, featured })),
+  ALBUM,
+);
 ---
 
 <Base
@@ -38,14 +39,7 @@ const wide = composeWall(items, WIDE);
   display={[album.title, next?.title, album.intro.includes('<h') ? album.summary : ''].join('')}
   jsonLd={albumData(site, album)}
 >
-  <article
-    data-viewer
-    data-close={t.close}
-    data-camera-data={t.cameraData}
-    data-previous={t.previous}
-    data-next={t.next}
-    data-error={t.loadFailed}
-  >
+  <article>
     <header>
       <div>
         <h1>{album.title}</h1>
@@ -60,18 +54,20 @@ const wide = composeWall(items, WIDE);
       {album.intro && <div class="prose" set:html={album.intro} />}
     </header>
     {photos.length > 0 ? (
-      <ol role="list">
-        {photos.map((photo, i) => (
-          <Frame
-            photo={photo}
-            index={i}
-            narrow={narrow[i]}
-            medium={medium[i]}
-            wide={wide[i]}
-            eager={i < 3}
-          />
-        ))}
-      </ol>
+      <Viewer>
+        <ol role="list">
+          {photos.map((photo, i) => (
+            <Frame
+              photo={photo}
+              wall={ALBUM}
+              places={places[i]}
+              id={photo.id}
+              eager={i < 3}
+              first={i === 0}
+            />
+          ))}
+        </ol>
+      </Viewer>
     ) : (
       <p class="empty">{t.noPhotos}</p>
     )}
@@ -83,10 +79,6 @@ const wide = composeWall(items, WIDE);
     </a>
   )}
 </Base>
-
-<script>
-  import '../../../scripts/viewer.ts';
-</script>
 
 <style>
   article,

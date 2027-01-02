@@ -25,8 +25,12 @@ const boxes = (photos: Locator) =>
     for (const image of images as HTMLImageElement[]) {
       image.loading = 'eager';
       await image.decode();
+      // Its own shape is that of the file. The image on the page rounds it to whole points.
+      const file = new Image();
+      file.src = image.currentSrc;
+      await file.decode();
       const { left, right, top, bottom, width, height } = image.getBoundingClientRect();
-      const stretch = width / height / (image.naturalWidth / image.naturalHeight);
+      const stretch = width / height / (file.naturalWidth / file.naturalHeight);
       found.push({ alt: image.alt, left, right, top, bottom, height, stretch });
     }
     return found;
@@ -104,13 +108,19 @@ async function swipe(page: Page, from: Point, to: Point) {
 }
 
 test.describe('home', () => {
-  test('lists the albums, newest first', async ({ page }) => {
+  const opening = (page: Page) => page.locator('[data-opening]:visible');
+  const album = (page: Page, title: string) =>
+    page.locator('[data-album]', { has: page.getByRole('heading', { name: title }) });
+
+  test('hangs the albums one after the other, newest first', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('article h2')).toHaveText([
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your gallery');
+    await expect(page.locator('[data-album] h2')).toHaveText([
       'Ridge lines',
       'After hours',
       'Still water',
     ]);
+    await expect(page.locator('[data-frame]')).toHaveCount(18);
   });
 
   test('leads to an album', async ({ page }) => {
@@ -119,23 +129,88 @@ test.describe('home', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('After hours');
   });
 
-  test('hangs whole covers in pairs, or one under the other on a phone', async ({ page }) => {
+  test('hangs every photo whole, close together in rows of one height', async ({ page }) => {
     await page.goto('/');
-    const [first, second, third] = await boxes(page.locator('article img'));
-    for (const cover of [first, second, third]) expect(cover.stretch).toBeCloseTo(1, 2);
-
-    if (page.viewportSize()!.width >= 760) {
-      expect(second.bottom).toBeCloseTo(first.bottom, 0);
-      expect(second.height / first.height).toBeCloseTo(5 / 7, 2);
-      expect(second.left).toBeGreaterThan(first.right);
-      // Left over, so it hangs on the side of the large cover in its row.
-      expect(third.top).toBeGreaterThan(first.bottom);
-      expect(third.right).toBeCloseTo(second.right, 0);
-    } else {
-      expect(second.top).toBeGreaterThan(first.bottom);
-      expect(third.top).toBeGreaterThan(second.bottom);
-      expect([second.left, third.left]).toEqual([first.left, first.left]);
+    for (const title of ['Ridge lines', 'After hours', 'Still water']) {
+      const photos = await boxes(album(page, title).locator('[data-frame] img'));
+      for (const [i, photo] of photos.entries()) {
+        expect(photo.stretch).toBeCloseTo(1, 2);
+        const before = photos[i - 1];
+        if (!before) continue;
+        if (before.top === photo.top) {
+          expect(photo.height).toBeCloseTo(before.height, 0);
+          expect(photo.left - before.right).toBeCloseTo(4, 0);
+        } else {
+          expect(photo.top - before.bottom).toBeCloseTo(4, 0);
+        }
+      }
     }
+  });
+
+  test('opens with one cover, and with another on every visit', async ({ page }) => {
+    await page.goto('/');
+    const seen = new Set<string>();
+    for (let visit = 0; visit < 3; visit++) {
+      await expect(opening(page)).toHaveCount(1);
+      seen.add((await opening(page).getByRole('img').getAttribute('alt'))!);
+      await page.reload();
+    }
+    expect(seen.size).toBe(3);
+
+    // The back button finds the page as it was.
+    const before = await opening(page).getByRole('img').getAttribute('alt');
+    await page.goto(ALBUM);
+    await page.goBack();
+    await expect(opening(page).getByRole('img')).toHaveAttribute('alt', before!);
+  });
+
+  test('shows the large photo in the viewer, and comes back to it', async ({ page }) => {
+    await page.goto('/');
+    const large = opening(page).getByRole('link');
+    const alt = (await large.getByRole('img').getAttribute('alt'))!;
+    await large.click();
+    await expect(controls(page)).toBeVisible();
+    await expect(label(page)).toHaveText(alt);
+    expect(path(page)).toBe(new URL((await large.getAttribute('href'))!, page.url()).pathname);
+
+    await page.keyboard.press('Escape');
+    await expect(viewer(page)).toHaveCount(0);
+    expect(path(page)).toBe('/');
+    await expect(large).toBeFocused();
+    expect(await page.evaluate(() => scrollY)).toBe(0);
+  });
+
+  test('goes on from one album to the next in the viewer', async ({ page }) => {
+    await page.goto('/');
+    await album(page, 'Ridge lines').getByRole('link', { name: 'After dark' }).click();
+    await expect(controls(page)).toBeVisible();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => path(page)).toMatch(/^\/albums\/after-hours\//);
+    const address = path(page);
+
+    await page.keyboard.press('Escape');
+    await expect(viewer(page)).toHaveCount(0);
+    expect(path(page)).toBe('/');
+    const link = page.locator(`[data-frame] > a[href="${address}"]`);
+    await expect(link).toBeFocused();
+    await expect(link).toBeInViewport({ ratio: 1 });
+  });
+
+  test('names the album below the header while someone scrolls', async ({ page }) => {
+    await page.goto('/');
+    const header = page.locator('header', { has: page.getByRole('button') });
+    const name = header.locator('[data-here]');
+    await expect(name).toBeHidden();
+
+    await album(page, 'After hours').evaluate((section) => {
+      scrollBy(0, section.getBoundingClientRect().top + 80);
+    });
+    await expect(name).toHaveText('After hours');
+    await expect(name).toHaveAttribute('href', /\/albums\/after-hours\/$/);
+    await expect(header).toBeInViewport({ ratio: 1 });
+
+    await page.evaluate(() => scrollTo(0, 0));
+    await expect(name).toBeHidden();
   });
 });
 
@@ -484,6 +559,10 @@ for (const address of ['/', ALBUM]) {
 test('every photo can be reached without JavaScript', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
   const page = await context.newPage();
+  await page.goto('/');
+  await expect(page.locator('[data-opening]:visible')).toHaveCount(1);
+  await expect(page.locator('[data-frame] > a')).toHaveCount(18);
+
   await page.goto(ALBUM);
   await expect(page.getByRole('button', { name: 'Dark theme' })).toBeHidden();
   await page.getByRole('link', { name: 'First light' }).click();

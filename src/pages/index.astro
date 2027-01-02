@@ -1,51 +1,104 @@
 ---
-import AlbumCard from '../components/AlbumCard.astro';
+import Frame from '../components/Frame.astro';
+import Opening from '../components/Opening.astro';
+import Viewer from '../components/Viewer.astro';
 import Base from '../layouts/Base.astro';
 import { getAlbums } from '../lib/albums.ts';
-import { pairCovers } from '../lib/covers.ts';
 import { getSite } from '../lib/site.ts';
 import { websiteData } from '../lib/structured-data.ts';
+import { hang, HOME } from '../lib/wall.ts';
 
-const albums = await getAlbums();
-const shares = pairCovers(albums.map(({ cover }) => (cover ? cover.width / cover.height : 1.5)));
 const site = await getSite();
 const { t } = site;
+const albums = (await getAlbums()).map((album) => ({
+  ...album,
+  places: hang(
+    album.photos.map(({ width, height }) => ({ ratio: width / height })),
+    HOME,
+  ),
+}));
 ---
 
 <Base
   preview={albums.find((album) => album.cover)?.cover?.preview}
-  display={albums.map((album) => album.title).join('') + (albums.length ? '' : t.noAlbums)}
+  display={albums.length ? '' : t.noAlbums}
   jsonLd={websiteData(site)}
+  home
 >
-  <h1 class="visually-hidden">{site.name}</h1>
   {albums.length > 0 ? (
-    <ol role="list">
-      {albums.map((album, i) => (
-        <li style={`--share:${shares[i].toFixed(6)}`}>
-          <AlbumCard album={album} share={shares[i]} eager={i < 2} first={i === 0} />
-        </li>
-      ))}
-    </ol>
+    <Viewer>
+      <div class="wall">
+        <Opening albums={albums} />
+        {albums.map(({ href, title, facts, photos, places }, i) => (
+          <section data-album>
+            <header>
+              <h2>
+                <a href={href}>{title}</a>
+              </h2>
+              <p class="meta">
+                {facts.map((fact) => (
+                  <>
+                    <span>{fact}</span>{' '}
+                  </>
+                ))}
+              </p>
+            </header>
+            <ol role="list">
+              {photos.map((photo, j) => (
+                <Frame photo={photo} wall={HOME} places={places[j]} eager={i === 0 && j < 4} />
+              ))}
+            </ol>
+          </section>
+        ))}
+      </div>
+    </Viewer>
   ) : (
     <div class="empty">
+      <h1 class="visually-hidden">{site.name}</h1>
       <h2>{t.noAlbums}</h2>
       <p>{t.noAlbumsText}</p>
     </div>
   )}
 </Base>
 
+<script>
+  import '../scripts/home.ts';
+</script>
+
 <style>
+  /* Photos from edge to edge, with no more than a line between them. */
+  .wall {
+    /* A phone held sideways has its camera here. */
+    --margin: max(var(--space-4), env(safe-area-inset-left), env(safe-area-inset-right));
+    --gutter: var(--space-4);
+    --outline-offset: 0px;
+    --scroll-margin: calc(var(--header) + var(--space-8)) var(--space-8) var(--space-8);
+    padding-bottom: var(--space-32);
+  }
+  section {
+    padding: 0 var(--margin) var(--space-16);
+  }
+  header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-12);
+    padding-inline: var(--space-4);
+  }
+  h2 {
+    font: var(--type-group);
+  }
+  h2 a {
+    display: inline-block;
+    line-height: 2.75rem;
+    text-decoration: none;
+  }
+  h2 a:hover {
+    text-decoration: underline;
+  }
   ol {
-    --between: var(--space-32);
     display: flex;
     flex-wrap: wrap;
-    /* Lines up the titles, and with them the lower edges of the covers. */
-    align-items: baseline;
-    gap: var(--space-48) var(--between);
-    padding: var(--space-24) var(--margin) var(--space-96);
-  }
-  li {
-    width: 100%;
+    gap: var(--gutter);
   }
   .empty {
     padding: var(--space-128) var(--margin);
@@ -53,30 +106,14 @@ const { t } = site;
   }
   .empty h2 {
     color: var(--ink);
-  }
-  @media (min-width: 760px) {
-    ol {
-      row-gap: var(--space-64);
-      padding-top: var(--space-32);
-    }
-    /* A hair less than its share, so that rounding never pushes a cover into the next row. */
-    li {
-      width: calc((100% - var(--between)) * var(--share) - 0.02px);
-    }
-    /* An album left over hangs on the side of the large cover. */
-    li:last-child:nth-child(4n + 3) {
-      margin-left: auto;
-    }
-    /* Covers on the right keep to the margin, also where the window limits their height. */
-    li:is(:nth-child(even), :last-child:nth-child(4n + 3)) > :global(article) {
-      margin-left: auto;
-    }
+    font: var(--type-title);
   }
   @media (min-width: 1200px) {
-    ol {
-      --between: var(--space-48);
-      row-gap: var(--space-96);
-      padding-top: var(--space-48);
+    .wall {
+      --margin: var(--space-16);
+    }
+    header {
+      padding-inline: 0;
     }
   }
 </style>

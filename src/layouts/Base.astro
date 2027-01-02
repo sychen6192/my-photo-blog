@@ -20,9 +20,19 @@ interface Props {
   jsonLd?: object;
   /** Keeps the page out of search results. */
   hidden?: boolean;
+  /** The home page, where the header stays and names the album below it. */
+  home?: boolean;
 }
 
-const { title, description, preview, display = '', jsonLd, hidden = false } = Astro.props;
+const {
+  title,
+  description,
+  preview,
+  display = '',
+  jsonLd,
+  hidden = false,
+  home = false,
+} = Astro.props;
 const site = await getSite();
 const fullTitle = title ? `${title} | ${site.name}` : site.name;
 const summary = shorten(description || site.description);
@@ -86,7 +96,7 @@ const canvas = { dark: '#0d0d0d', light: '#f8f7f4' }[site.theme];
     <a class="skip" href="#content">
       {site.t.skip}
     </a>
-    <Header />
+    <Header home={home} />
     <main id="content" tabindex="-1">
       <slot />
     </main>

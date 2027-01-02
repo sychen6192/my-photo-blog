@@ -1,6 +1,12 @@
 ---
 import { getSite } from '../lib/site.ts';
 
+interface Props {
+  /** On the home page: stays at the top of the window, and names the album below it. */
+  home?: boolean;
+}
+
+const { home = false } = Astro.props;
 const { name, t, theme } = await getSite();
 const here = Astro.url.pathname.replace(/\/?$/, '/');
 const links = [
@@ -9,10 +15,11 @@ const links = [
 ];
 ---
 
-<header>
+<header class:list={{ home }} data-clear={home ? '' : undefined}>
   <a class="name" href="/">
     {name}
   </a>
+  {home && <a class="album" data-here aria-hidden="true" tabindex="-1" hidden />}
   <nav>
     {links.map(({ href, label }) => (
       <a href={href} aria-current={here === href ? 'page' : undefined}>
@@ -76,11 +83,13 @@ const links = [
 
 <style>
   header {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     gap: var(--space-24);
     height: var(--header);
-    padding-inline: var(--margin);
+    padding-inline: var(--edge);
     font: var(--type-ui);
   }
   a {
@@ -88,10 +97,14 @@ const links = [
     text-decoration: none;
     white-space: nowrap;
   }
-  .name {
+  .name,
+  .album {
     overflow: hidden;
-    margin-right: auto;
+    font-weight: 600;
     text-overflow: ellipsis;
+  }
+  .name {
+    margin-right: auto;
   }
   nav {
     display: flex;
@@ -130,5 +143,46 @@ const links = [
   }
   path {
     fill: currentColor;
+  }
+
+  /* Photos pass below it. At the top of the page there are none, only their light. */
+  .home {
+    position: sticky;
+    top: 0;
+    background: var(--canvas);
+    transition: background-color var(--fast) var(--ease);
+  }
+  .home[data-clear] {
+    background: transparent;
+  }
+  /* That light can be as bright as the quieter colour. */
+  .home[data-clear] :is(nav a, button) {
+    color: var(--ink);
+  }
+  /* src/scripts/home.ts does both, and without it the header goes along with the page. */
+  @media (scripting: none) {
+    .home {
+      position: relative;
+    }
+  }
+  .album[hidden] {
+    display: none;
+  }
+  @media (max-width: 759px) {
+    /* No room for both names. */
+    .album {
+      margin-right: auto;
+    }
+    .name:has(+ .album:not([hidden])) {
+      display: none;
+    }
+  }
+  @media (min-width: 760px) {
+    .album {
+      position: absolute;
+      left: 50%;
+      max-width: 50%;
+      transform: translateX(-50%);
+    }
   }
 </style>

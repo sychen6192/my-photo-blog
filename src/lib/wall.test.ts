@@ -1,14 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import {
-  composeWall,
-  MEDIUM,
-  NARROW,
-  WIDE,
-  type Hanging,
-  type Place,
-  type WallItem,
-} from './wall.ts';
+import { ALBUM, composeWall, hang, HOME, type Hanging, type Place, type WallItem } from './wall.ts';
 
+const { narrow: NARROW, medium: MEDIUM, wide: WIDE } = ALBUM;
 const LANDSCAPE: WallItem = { ratio: 1.5 };
 const PORTRAIT: WallItem = { ratio: 2 / 3 };
 const album = (count: number, item = LANDSCAPE) => Array.from({ length: count }, () => item);
@@ -73,5 +66,47 @@ describe('composeWall', () => {
         }
       }
     }
+  });
+});
+
+describe('the home page', () => {
+  it('hangs two in a row on a phone, four on larger screens and five on the largest', () => {
+    expect(counts(album(8), HOME.narrow)).toEqual([2, 2, 2, 2]);
+    expect(counts(album(12), HOME.medium)).toEqual([4, 4, 4]);
+    expect(counts(album(12), HOME.wide)).toEqual([4, 4, 4]);
+    expect(counts(album(15), HOME.vast!)).toEqual([5, 5, 5]);
+  });
+
+  it('fills every row, but keeps a short last one as high as the others', () => {
+    for (const hanging of Object.values(HOME)) {
+      for (let count = 1; count <= 60; count++) {
+        const hung = rows(composeWall(album(count), hanging));
+        const sums = hung.map((row) => row.reduce((sum, { share }) => sum + share, 0));
+        const last = hung[hung.length - 1];
+        const short = last.length * LANDSCAPE.ratio < hanging.least!;
+        for (const sum of short ? sums.slice(0, -1) : sums) expect(sum).toBeCloseTo(1);
+        if (short) expect(last[0].share).toBeCloseTo(LANDSCAPE.ratio / hanging.rhythm[0]);
+      }
+    }
+  });
+
+  it('leaves no row short that more photos could have filled', () => {
+    for (const hanging of [HOME.narrow, HOME.medium, HOME.wide]) {
+      for (let count = 3; count <= 60; count++) {
+        const hung = rows(composeWall(album(count), hanging));
+        for (const row of hung) {
+          expect(row.length * LANDSCAPE.ratio).toBeGreaterThanOrEqual(hanging.least!);
+        }
+      }
+    }
+  });
+});
+
+describe('hang', () => {
+  it('places a photo on every kind of screen that the wall knows', () => {
+    const [home] = hang(album(5), HOME);
+    expect(Object.values(home).map((place) => place?.count)).toEqual([2, 5, 5, 5]);
+    const [own] = hang(album(5), ALBUM);
+    expect(own).toMatchObject({ narrow: { count: 1 }, wide: { count: 2 }, vast: undefined });
   });
 });

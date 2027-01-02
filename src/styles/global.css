@@ -43,10 +43,12 @@
   --space-64: 4rem;
   --space-96: 6rem;
   --space-128: 8rem;
-  /* Beside the page, between photos, and the height of the header */
+  /* Beside the header and footer, beside the page, between photos, and the header's height.
+     A phone held sideways has its camera in the margin. */
+  --edge: max(1rem, env(safe-area-inset-left), env(safe-area-inset-right));
   --margin: 1.25rem;
   --gutter: var(--space-8);
-  --header: 3.5rem;
+  --header: 3rem;
 
   /* Type. Each style is a whole `font` value. */
   --serif:
@@ -56,6 +58,8 @@
   --mono: 'DM Mono', var(--local, ui-monospace, Menlo, Consolas), monospace;
   --type-display: 300 clamp(2rem, 1.375rem + 2.4vw, 3.5rem) / 1.2 var(--serif);
   --type-title: 300 1.25rem / 1.75rem var(--serif);
+  --type-name: 600 1.875rem / 2.25rem var(--sans);
+  --type-group: 600 0.875rem / 1.25rem var(--sans);
   --type-body: 400 1rem / 1.75rem var(--sans);
   --type-ui: 400 0.875rem / 1.25rem var(--sans);
   --type-meta: 400 0.75rem / 1rem var(--mono);
@@ -88,7 +92,6 @@
 
 @media (min-width: 760px) {
   :root {
-    /* A phone held sideways has its camera in the margin. */
     --margin: max(2.5rem, env(safe-area-inset-left), env(safe-area-inset-right));
     --gutter: var(--space-12);
   }
@@ -98,7 +101,8 @@
     /* Past 1680 pixels the page stops growing and the space beside it takes the rest. */
     --margin: max(4rem, (100vw - 105rem) / 2);
     --gutter: var(--space-16);
-    --header: 4rem;
+    --type-name: 600 3rem / 3rem var(--sans);
+    --type-group: 600 1rem / 1.5rem var(--sans);
   }
 }
 

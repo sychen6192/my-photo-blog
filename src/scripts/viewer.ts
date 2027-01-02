@@ -1,6 +1,6 @@
 /**
- * Full-screen viewer for an album. The address bar follows the photo on screen,
- * so a shared link or a reload leads to that photo's own page, and the back
+ * Full-screen viewer for the photos on a page. The address bar follows the photo on
+ * screen, so a shared link or a reload leads to that photo's own page, and the back
  * button closes the viewer.
  */
 import type PhotoSwipe from 'photoswipe';
@@ -32,7 +32,7 @@ try {
   // Without storage it lasts until the next page.
 }
 
-const album = document.querySelector<HTMLElement>('[data-viewer]');
+const wall = document.querySelector<HTMLElement>('[data-viewer]');
 const links = [...document.querySelectorAll<HTMLAnchorElement>('[data-frame] > a')];
 
 const caption = (link: HTMLAnchorElement) => link.querySelector('img')?.alt ?? '';
@@ -64,15 +64,15 @@ function write(label: HTMLElement, link: HTMLAnchorElement) {
   );
 }
 
-if (album && links.length) {
-  const albumTitle = document.title;
-  const text = album.dataset;
+if (wall && links.length) {
+  const pageTitle = document.title;
+  const text = wall.dataset;
   const mouse = matchMedia('(hover: hover)').matches;
   /** Nobody sees this label. It tells how much room the one of each photo takes. */
-  const ruler = addLabel(album);
+  const ruler = addLabel(wall);
 
   const lightbox = new PhotoSwipeLightbox({
-    gallery: album,
+    gallery: wall,
     children: '[data-frame] > a',
     pswpModule: () => import('photoswipe'),
     bgOpacity: 1,
@@ -135,7 +135,7 @@ if (album && links.length) {
     if (!pswp?.element || !pswp.ui) return;
     const { element } = pswp;
     element.setAttribute('aria-modal', 'true');
-    element.setAttribute('aria-label', albumTitle);
+    element.setAttribute('aria-label', pageTitle);
     // Chrome keeps an unseen scroll going after a swipe, and the next tap would only stop that.
     element.addEventListener('touchmove', (event) => event.preventDefault(), { passive: false });
 
@@ -202,8 +202,24 @@ if (album && links.length) {
     } catch {
       // Safari refuses after a hundred photos in half a minute, and lets go again later.
     }
-    document.title = `${caption(link)} | ${albumTitle}`;
+    document.title = `${caption(link)} | ${pageTitle}`;
   };
+
+  /** The large photo on the home page, which is another view of one on the wall. */
+  let opener: HTMLAnchorElement | undefined;
+  for (const large of document.querySelectorAll<HTMLAnchorElement>('[data-enlarge]')) {
+    large.addEventListener('click', (event) => {
+      const index = links.findIndex((link) => link.href === large.href);
+      // Not on the wall, or wanted in another tab.
+      if (index < 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      opener = large;
+      lightbox.loadAndOpen(index, { gallery: wall });
+    });
+  }
+  /** Where the page shows the photo that is on screen. */
+  const origin = ({ currIndex }: PhotoSwipe) =>
+    opener?.href === links[currIndex].href ? opener : links[currIndex];
 
   /** Photos grow by a hair as they appear. */
   const animate = (pswp: PhotoSwipe) => {
@@ -234,12 +250,13 @@ if (album && links.length) {
     animate(pswp);
     pswp.on('change', () => follow(pswp));
     pswp.on('close', () => {
-      links[pswp.currIndex].scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      origin(pswp).scrollIntoView({ block: 'nearest', behavior: 'instant' });
       if (history.state?.viewer) history.back();
-      document.title = albumTitle;
+      document.title = pageTitle;
     });
     pswp.on('destroy', () => {
-      links[pswp.currIndex].focus({ preventScroll: true });
+      origin(pswp).focus({ preventScroll: true });
+      opener = undefined;
       history.scrollRestoration = 'auto';
     });
   });
@@ -252,7 +269,7 @@ if (album && links.length) {
     } else if (pswp) {
       pswp.goTo(index);
     } else if (index >= 0) {
-      lightbox.loadAndOpen(index, { gallery: album });
+      lightbox.loadAndOpen(index, { gallery: wall });
     }
   });
 

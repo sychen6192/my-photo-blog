@@ -1,0 +1,21 @@
+---
+/** Photos in here open in the full-screen viewer, one sequence for all of them. */
+import { getSite } from '../lib/site.ts';
+
+const { t } = await getSite();
+---
+
+<div
+  data-viewer
+  data-close={t.close}
+  data-camera-data={t.cameraData}
+  data-previous={t.previous}
+  data-next={t.next}
+  data-error={t.loadFailed}
+>
+  <slot />
+</div>
+
+<script>
+  import '../scripts/viewer.ts';
+</script>

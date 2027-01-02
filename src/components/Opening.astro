@@ -1,0 +1,197 @@
+---
+/** The top of the home page: one photo, large, and beside it what the gallery holds. */
+import type { Album } from '../lib/albums.ts';
+import { shortDate } from '../lib/i18n.ts';
+import { getSite } from '../lib/site.ts';
+
+interface Props {
+  /** At least one. */
+  albums: Album[];
+}
+
+const { albums } = Astro.props;
+const { name, t } = await getSite();
+
+/** The covers, except for a photo that hangs right below as the first on the wall. */
+const covers = albums.flatMap(({ title, href, photos, cover }) =>
+  // A cover from elsewhere has no page of its own.
+  cover ? [{ title, cover, href: photos.includes(cover) ? cover.href : href }] : [],
+);
+const others = covers.filter(({ cover }) => cover !== albums[0].photos[0]);
+const choice = others.length ? others : covers;
+
+/** From the first month to the last, once every album has a date. */
+const months = albums.map(({ date }) => (date ? shortDate(date, 'month') : '')).sort();
+const period = months[0] && [...new Set([months[0], months[months.length - 1]])].join(' – ');
+const photos = albums.reduce((sum, album) => sum + album.photos.length, 0);
+const facts = [t.photos(photos), period, t.albumCount(albums.length)].filter(Boolean);
+
+/** As large as the styles below make it, for the browser's choice of a file. */
+const sizes = (ratio: number) =>
+  `(min-width: 1200px) min(${Math.round(62 * ratio)}vh, ${Math.round(620 * ratio)}px, 100vw - 32rem), min(${Math.round(56 * ratio)}vh, 100vw - 2.5rem)`;
+---
+
+<section>
+  <h1>{name}</h1>
+  <p class="meta facts">
+    {facts.map((fact) => (
+      <>
+        <span>{fact}</span>{' '}
+      </>
+    ))}
+  </p>
+  {choice.map(({ title, cover, href }, i) => {
+    const ratio = +(cover.width / cover.height).toFixed(4);
+    return (
+      <figure
+        style={`--ratio:${ratio};--light:url(${cover.blur ?? ''})`}
+        hidden={i > 0}
+        data-opening
+      >
+        <a href={href} style={`background:${cover.color}`} data-enlarge>
+          <img
+            src={cover.src}
+            srcset={cover.srcset}
+            sizes={sizes(ratio)}
+            width={cover.large.width}
+            height={cover.large.height}
+            alt={cover.alt}
+            loading="lazy"
+            fetchpriority="high"
+            decoding="async"
+            data-fade
+          />
+        </a>
+        <figcaption>
+          {cover.title && <p>{cover.title}</p>}
+          <p class="meta">
+            {[title, cover.day, cover.camera].filter(Boolean).map((fact) => (
+              <>
+                <span>{fact}</span>{' '}
+              </>
+            ))}
+          </p>
+        </figcaption>
+      </figure>
+    );
+  })}
+</section>
+
+<script is:inline>
+  // Every visit opens with another photo, before anything is painted. The back button finds the
+  // same one again, so that the page is as long as it was.
+  {
+    const photos = document.querySelectorAll('[data-opening]');
+    let pick = Math.floor(Math.random() * photos.length);
+    try {
+      const [{ type }] = performance.getEntriesByType('navigation');
+      const last = sessionStorage.getItem('gallery-opening');
+      if (last) pick = (Number(last) + (type === 'back_forward' ? 0 : 1)) % photos.length;
+      sessionStorage.setItem('gallery-opening', String(pick));
+    } catch {
+      // Without storage, chance decides every time.
+    }
+    photos.forEach((photo, i) => {
+      photo.hidden = i !== pick;
+      if (i === pick) photo.querySelector('img').loading = 'eager';
+    });
+  }
+</script>
+
+<style>
+  section {
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+    display: grid;
+    grid-template: 'photo' auto 'name' auto 'facts' auto 'caption' auto / minmax(0, 1fr);
+    /* The light reaches up behind the header. */
+    margin-top: calc(-1 * var(--header));
+    padding: calc(var(--header) + var(--space-32)) calc(var(--margin) + var(--space-16))
+      var(--space-32);
+    overflow: clip;
+  }
+  figure {
+    display: contents;
+  }
+  figure[hidden] {
+    display: none;
+  }
+  /* In the dark, the photo lights the wall around it. The light has little colour, so that the
+     wall stays grey, and it is gone where the small print begins. */
+  :global([data-theme='dark']) figure::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -10% -12% 0;
+    background: var(--light) center / 100% 100%;
+    filter: blur(4rem) saturate(0.3);
+    opacity: 0.35;
+    mask-image: linear-gradient(#000, transparent 90%);
+  }
+
+  a {
+    grid-area: photo;
+    justify-self: center;
+    /* Never larger than the room, or than lets the wall below it show. */
+    width: min(56svh * var(--ratio), 100cqw);
+    outline: 1px solid transparent;
+    cursor: zoom-in;
+    transition: outline-color var(--fast) var(--ease);
+  }
+  img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: var(--ratio);
+    object-fit: cover;
+  }
+  @media (hover: hover) {
+    a:hover {
+      outline-color: var(--line-strong);
+    }
+  }
+  a:focus-visible {
+    outline: 2px solid var(--ink);
+  }
+
+  h1 {
+    grid-area: name;
+    margin-top: var(--space-24);
+    font: var(--type-name);
+    letter-spacing: -0.025em;
+  }
+  .facts {
+    grid-area: facts;
+    margin-top: var(--space-8);
+  }
+  figcaption {
+    grid-area: caption;
+    margin-top: var(--space-24);
+    font: var(--type-ui);
+  }
+  figcaption .meta {
+    margin-top: var(--space-4);
+  }
+
+  @media (min-width: 1200px) {
+    /* The text stands beside the photo, down where that ends. */
+    section {
+      grid-template: 'photo .' 1fr 'photo name' auto 'photo facts' auto 'photo caption' auto / auto minmax(
+          0,
+          1fr
+        );
+      column-gap: var(--space-48);
+      padding: calc(var(--header) + var(--space-48)) calc(var(--margin) + var(--space-24))
+        var(--space-48);
+    }
+    a {
+      width: min(min(62svh, 38.75rem) * var(--ratio), 100cqw - 27rem);
+    }
+    h1 {
+      margin-top: 0;
+    }
+    figcaption {
+      margin-top: var(--space-32);
+    }
+  }
+</style>

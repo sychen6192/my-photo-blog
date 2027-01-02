@@ -1,4 +1,4 @@
-/** Reads what the layout needs from an album's images: their shapes and colours. */
+/** Reads what the pages need from an album's images: their shapes and colours. */
 import type { LoaderContext } from 'astro/loaders';
 import sharp from 'sharp';
 
@@ -8,6 +8,8 @@ export interface ImageInfo {
   height: number;
   /** Average colour, shown while the photo loads. */
   color: string;
+  /** The photo on a few pixels, as a data address. Its colours light the top of the home page. */
+  blur?: string;
 }
 
 export interface ImageFile {
@@ -22,6 +24,8 @@ export interface ImageFile {
 export const SMALL = 400;
 const UNKNOWN: ImageInfo = { width: 3, height: 2, color: '#808080' };
 const PARALLEL = 8;
+/** Raise this when `inspect` returns something new, so that remembered photos are read again. */
+const EDITION = 2;
 
 /** Runs a job per item, a few at a time. */
 async function mapLimit<T, R>(
@@ -44,16 +48,16 @@ async function mapLimit<T, R>(
 async function inspect(file: Buffer): Promise<ImageInfo> {
   const image = sharp(file, { failOn: 'none' });
   const { width, height, autoOrient } = await image.metadata();
-  const rgb = await image
-    .toColourspace('srgb')
-    .flatten({ background: UNKNOWN.color })
-    .resize(1, 1, { fit: 'fill' })
-    .raw()
-    .toBuffer();
+  const opaque = image.autoOrient().toColourspace('srgb').flatten({ background: UNKNOWN.color });
+  const [rgb, blur] = await Promise.all([
+    opaque.clone().resize(1, 1, { fit: 'fill' }).raw().toBuffer(),
+    opaque.clone().resize(16, 16, { fit: 'inside' }).webp({ quality: 50 }).toBuffer(),
+  ]);
   return {
     width: autoOrient?.width ?? width,
     height: autoOrient?.height ?? height,
     color: `#${rgb.subarray(0, 3).toString('hex')}`,
+    blur: `data:image/webp;base64,${blur.toString('base64')}`,
   };
 }
 
@@ -67,7 +71,7 @@ export async function inspectAlbum(
   files: ImageFile[],
   { meta, logger, generateDigest }: Pick<LoaderContext, 'meta' | 'logger' | 'generateDigest'>,
 ): Promise<ImageInfo[]> {
-  const digest = generateDigest(files.map((file) => file.version).join('\n'));
+  const digest = generateDigest([EDITION, ...files.map((file) => file.version)].join('\n'));
   const cached = meta.get(`images:${album}`);
   if (cached) {
     const known = JSON.parse(cached) as { digest: string; images: ImageInfo[] };

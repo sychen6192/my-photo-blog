@@ -1,20 +1,21 @@
 ---
-/** A photo on an album's wall. Opens the viewer, or the photo's own page without JavaScript. */
+/** A photo on a wall. Opens the viewer, or the photo's own page without JavaScript. */
 import type { Photo } from '../lib/albums.ts';
-import type { Place } from '../lib/wall.ts';
+import type { Place, Places, Wall } from '../lib/wall.ts';
 
 interface Props {
   photo: Photo;
-  index: number;
-  /** Its place on a phone, a tablet and a wide screen. */
-  narrow: Place;
-  medium: Place;
-  wide: Place;
+  wall: Wall;
+  places: Places;
+  /** So that an address can lead to this place on the page. */
+  id?: string;
   /** In view when the page opens. */
   eager?: boolean;
+  /** The first thing the browser should fetch. */
+  first?: boolean;
 }
 
-const { photo, index, narrow, medium, wide, eager = false } = Astro.props;
+const { photo, wall, places, id, eager = false, first = false } = Astro.props;
 const ratio = +(photo.width / photo.height).toFixed(4);
 
 /** For the label in the viewer: what the photo was taken with, then how and when. */
@@ -29,21 +30,31 @@ const camera = [
 const width = ({ share, count }: Place) =>
   `calc((100% - ${count - 1} * var(--gutter)) * ${+share.toFixed(6)} - 0.02px)`;
 
-/** About the same for the browser's choice of a file, with the margins set in global.css. */
-const room = (wall: string, { share }: Place) =>
-  `min((${wall}) * ${+share.toFixed(3)}, ${Math.round(82 * ratio)}vh)`;
-const sizes = [
-  `(min-width: 1200px) ${room('min(100vw - 8rem, 105rem)', wide)}`,
-  `(min-width: 760px) ${room('100vw - 5rem', medium)}`,
-  room('100vw - 2.5rem', narrow),
-].join(', ');
+const screens = (
+  [
+    ['vast', '(min-width: 1680px) '],
+    ['wide', '(min-width: 1200px) '],
+    ['medium', '(min-width: 760px) '],
+    ['narrow', ''],
+  ] as const
+).flatMap(([name, media]) => {
+  const [hanging, place] = [wall[name], places[name]];
+  return hanging && place ? [{ name, media, hanging, place }] : [];
+});
+const widths = screens.map(({ name, place }) => `--${name}:${width(place)}`).join(';');
+
+/** About the same for the browser's choice of a file. */
+const sizes = screens
+  .flatMap(({ media, hanging: { room, enough }, place }) => {
+    const size = (part = 1) =>
+      `min((${room}) * ${+(place.share * part).toFixed(3)}, ${Math.round(82 * ratio)}vh)`;
+    const fine = enough && `(max-width: 500px) and (min-resolution: 2.5dppx) ${size(enough)}`;
+    return [fine, media + size()].filter(Boolean);
+  })
+  .join(', ');
 ---
 
-<li
-  id={photo.id}
-  style={`--ratio:${ratio};--narrow:${width(narrow)};--medium:${width(medium)};--wide:${width(wide)}`}
-  data-frame={index}
->
+<li id={id} style={`--ratio:${ratio};${widths}`} data-frame>
   <a
     href={photo.href}
     style={`background:${photo.color}`}
@@ -60,7 +71,7 @@ const sizes = [
       height={photo.large.height}
       alt={photo.alt}
       loading={eager ? 'eager' : 'lazy'}
-      fetchpriority={index === 0 ? 'high' : undefined}
+      fetchpriority={first ? 'high' : undefined}
       decoding="async"
       data-fade={eager ? undefined : ''}
     />
@@ -70,7 +81,10 @@ const sizes = [
 <style>
   li {
     width: var(--narrow);
-    scroll-margin: var(--space-24);
+  }
+  li,
+  a {
+    scroll-margin: var(--scroll-margin, var(--space-24));
   }
   a {
     display: block;
@@ -78,7 +92,7 @@ const sizes = [
     max-width: calc(82svh * var(--ratio));
     margin-inline: auto;
     outline: 1px solid transparent;
-    outline-offset: 3px;
+    outline-offset: var(--outline-offset, 3px);
     cursor: zoom-in;
     transition: outline-color var(--fast) var(--ease);
   }
@@ -104,6 +118,11 @@ const sizes = [
   @media (min-width: 1200px) {
     li {
       width: var(--wide);
+    }
+  }
+  @media (min-width: 1680px) {
+    li {
+      width: var(--vast, var(--wide));
     }
   }
 </style>

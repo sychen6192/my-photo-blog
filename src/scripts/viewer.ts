@@ -5,15 +5,14 @@
  */
 import type PhotoSwipe from 'photoswipe';
 import PhotoSwipeLightbox from 'photoswipe/lightbox';
+import arrow from '@phosphor-icons/core/light/caret-left-light.svg?raw';
+import info from '@phosphor-icons/core/light/info-light.svg?raw';
+import cross from '@phosphor-icons/core/light/x-light.svg?raw';
 import 'photoswipe/style.css';
 import '../styles/viewer.css';
 
-/** Thin line icons, to match the text beside them. */
-const icon = (path: string) =>
-  `<svg aria-hidden="true" class="pswp__icn" viewBox="0 0 24 24" width="24" height="24"><path d="${path}"/></svg>`;
-const ARROW = icon('M15 4l-8 8 8 8');
-const CLOSE = icon('M5 5l14 14M19 5L5 19');
-const INFO = icon('M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 10.75v5.75M12 7.5v1.4');
+/** An icon as PhotoSwipe expects it. */
+const icon = (svg: string) => svg.replace('<svg', '<svg aria-hidden="true" class="pswp__icn"');
 
 const EASE = 'cubic-bezier(0.2, 0, 0, 1)';
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -93,9 +92,9 @@ if (wall && links.length) {
     zoomAnimationDuration: time(180),
     easing: EASE,
     zoom: false,
-    arrowPrevSVG: ARROW,
-    arrowNextSVG: ARROW, // PhotoSwipe mirrors this one
-    closeSVG: CLOSE,
+    arrowPrevSVG: icon(arrow),
+    arrowNextSVG: icon(arrow), // PhotoSwipe mirrors this one
+    closeSVG: icon(cross),
     closeTitle: text.close,
     arrowPrevTitle: text.previous,
     arrowNextTitle: text.next,
@@ -180,7 +179,7 @@ if (wall && links.length) {
       isButton: true,
       title: `${text.cameraData} (I)`,
       ariaLabel: text.cameraData,
-      html: INFO,
+      html: icon(info),
       onInit: (created) => {
         button = created;
         button.setAttribute('aria-expanded', String(dataOpen));

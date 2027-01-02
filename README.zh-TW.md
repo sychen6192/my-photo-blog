@@ -129,6 +129,7 @@ images: {
 
 - **顏色和尺寸**：`src/styles/global.css` 最上面的變數，理由寫在 [DESIGN.md](DESIGN.md)。
 - **標題字體**：英文的在同一個檔案最上面。中日文的話，安裝任何含 TTF 或 OTF 的字體套件，再改 `src/lib/display-font.ts` 的 `FONT`。
+- **網站圖示**：`public` 裡的 `favicon.svg`、`favicon.ico` 和 `apple-touch-icon.png`。
 - **一排放幾張照片**：`src/lib/wall.ts` 的 `WALL`。
 - **文字和語言**：`src/lib/i18n.ts`。
 
@@ -151,7 +152,8 @@ images: {
 - **照片**：gallery.imshao.dev 和截圖裡的照片屬於 © cloud.filmz，不在授權範圍內。
 - **範例圖片**：`content/albums` 裡的圖和拍攝資訊都是程式產生的，屬於公眾領域（[CC0](https://creativecommons.org/publicdomain/zero/1.0/)）。
 - **字體**：IBM Plex Mono、Instrument Serif 和 Noto Serif JP，採用 [SIL Open Font License](https://openfontlicense.org)。
-- **版型**：參考 [Sam Becker 的相簿](https://photos.sambecker.com)，程式和圖示都是這個專案自己寫的。
+- **版型**：參考 [Sam Becker 的相簿](https://photos.sambecker.com)，程式是這個專案自己寫的。
+- **圖示**：[Phosphor](https://phosphoricons.com)，MIT 授權。
 - **檢視器**：[PhotoSwipe](https://photoswipe.com)，MIT 授權。
 
 歡迎貢獻，請看 [CONTRIBUTING.md](CONTRIBUTING.md)。

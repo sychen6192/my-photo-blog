@@ -138,7 +138,7 @@ const current = (href: string) =>
     outline-offset: -4px;
   }
   button {
-    /* The circle ends where the column does. */
+    /* The moon ends where the column does. */
     margin-right: calc(-1 * var(--space-12));
   }
   .name,
@@ -156,8 +156,9 @@ const current = (href: string) =>
   button:hover {
     color: var(--ink);
   }
+  /* The view they are in has a heavier line as well, Phosphor's regular one. */
   nav a[aria-current] :global(svg) {
-    fill: var(--line);
-    stroke-width: 1.5;
+    stroke: currentColor;
+    stroke-width: 4;
   }
 </style>

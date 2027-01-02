@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New icons everywhere, from [Phosphor](https://phosphoricons.com).
+- The icon of the site is larger on its tile and sharp on every screen. Phones have one for their home screen now.
+
 ## 3.0.0
 
 A new layout, modelled on [Sam Becker’s photos](https://photos.sambecker.com).

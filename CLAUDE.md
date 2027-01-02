@@ -72,6 +72,7 @@ The layout follows [photos.sambecker.com](https://photos.sambecker.com), which t
 - No filters, rounded corners, shadows or accent colour. Nothing lies over a photo, no text and no shade. Under the pointer it gets a thin line around it, no more.
 - Photos are never cropped, covers included, and those in an album keep their order.
 - The titles of photos are set in Instrument Serif, and in light Mincho for Japanese and Chinese. Everything else is set in IBM Plex Mono and the system's own font. No other typefaces.
+- Icons come from Phosphor in its light weight, at 24px or 16px (`Icon.astro`). The icon of the site is the owner's choice, so keep its drawing and colours. `favicon.ico` and `apple-touch-icon.png` in `public` are made from `favicon.svg`.
 - Every control is at least 44px high and has a visible focus. Motion respects `prefers-reduced-motion`.
 - Colours, spacing (`--space-*`), type (`font: var(--type-*)`) and easing are variables in `src/styles/global.css`. Use them, and nothing in between. Plain CSS, no framework. Layouts change at 760px and 1200px. Check 390, 768 and 1440px in both themes.
 - Visitor-facing text goes in `src/lib/i18n.ts` in every language.

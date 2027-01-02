@@ -653,6 +653,16 @@ test.describe('photo page', () => {
     );
   });
 
+  test('has an icon for tabs and for home screens', async ({ page }) => {
+    await page.goto('/');
+    const icons = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"]').all();
+    expect(icons).toHaveLength(3);
+    for (const icon of icons) {
+      const file = await page.request.get((await icon.getAttribute('href'))!);
+      expect(file.headers()['content-type']).toMatch(/^image\//);
+    }
+  });
+
   test('fills in the photo when someone asks to use it', async ({ page }) => {
     await page.goto(FIRST);
     await expect(page.getByRole('link', { name: 'Ask to use this photo' })).toHaveAttribute(

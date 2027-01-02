@@ -55,6 +55,7 @@
     "@expo-google-fonts/noto-serif-jp": "^0.4.4",
     "@fontsource/ibm-plex-mono": "^6.0.2",
     "@fontsource/instrument-serif": "^6.0.1",
+    "@phosphor-icons/core": "^2.1.1",
     "@playwright/test": "^1.66.1",
     "prettier": "^3.10.3",
     "prettier-plugin-astro": "^1.1.2",

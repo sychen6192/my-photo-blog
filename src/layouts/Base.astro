@@ -28,7 +28,7 @@ const fullTitle = title ? `${title} | ${site.name}` : site.name;
 const summary = shorten(description || site.description);
 const canonical = new URL(Astro.url.pathname, gallery.url).href;
 const fontCss = await displayFont(display);
-const canvas = { dark: '#0d0d0d', light: '#f8f7f4' }[site.theme];
+const canvas = { dark: '#0d0d0d', light: '#ffffff' }[site.theme];
 ---
 
 <!doctype html>
@@ -113,7 +113,7 @@ const canvas = { dark: '#0d0d0d', light: '#f8f7f4' }[site.theme];
     inset: var(--space-8) auto auto var(--space-8);
     z-index: 10;
     padding: var(--space-12) var(--space-16);
-    background: var(--surface);
+    background: var(--canvas);
     transform: translateY(-200%);
   }
   .skip:focus {

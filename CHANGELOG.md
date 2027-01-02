@@ -10,6 +10,7 @@ A new layout, modelled on [Sam Becker’s photos](https://photos.sambecker.com).
 - The page of a photo has its data beside it and the next twelve photos below. Escape leads back to the album.
 - Large photos open the viewer. From the home page it goes on from one album to the next. On the page of a photo it closes on the page of the one you stopped at.
 - After a reload with the viewer open, the back button no longer shows the wrong page.
+- The light theme is plain white. The viewer has the same grey black as the dark theme.
 - New typefaces: IBM Plex Mono for everything, and Instrument Serif or Noto Serif JP for the titles of photos.
 
 ## 2.0.0

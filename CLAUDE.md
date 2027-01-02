@@ -68,7 +68,7 @@ The bucket is public, so originals must not go there. `src/sanity/lib/prepare.ts
 
 The layout follows [photos.sambecker.com](https://photos.sambecker.com), which the owner chose. Look there before adding something of your own. `DESIGN.md` has the values, the reasons and the differences.
 
-- Two themes: a gallery wall (`light`, which this gallery opens with) and a darkroom (`dark`). The photographs are the only colour, and the thin line on a label shows theirs. The viewer is dark in both.
+- Two themes, and the owner chose both grounds: plain white (`light`, which this gallery opens with) and a grey black (`dark`). No off-white, no pure black. The photographs are the only colour, and the thin line on a label shows theirs. The viewer is dark in both.
 - No filters, rounded corners, shadows or accent colour. Nothing lies over a photo, no text and no shade. Under the pointer it gets a thin line around it, no more.
 - Photos are never cropped, covers included, and those in an album keep their order.
 - The titles of photos are set in Instrument Serif, and in light Mincho for Japanese and Chinese. Everything else is set in IBM Plex Mono and the system's own font. No other typefaces.

@@ -250,9 +250,14 @@ test.describe('theme', () => {
 
   test('leaves the viewer dark on a light page', async ({ page }) => {
     await page.goto(FIRST);
-    await expect(page.locator('body')).toHaveCSS('color', 'rgb(20, 20, 19)');
+    await expect(root(page)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      'rgb(255, 255, 255)',
+    );
     await large(page).click();
-    await expect(page.locator('.pswp__bg')).toHaveCSS('background-color', 'rgb(10, 10, 10)');
+    await expect(page.locator('.pswp__bg')).toHaveCSS('background-color', 'rgb(13, 13, 13)');
+    await expect(label(page)).toHaveCSS('color', 'rgb(242, 241, 238)');
   });
 });
 

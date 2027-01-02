@@ -18,9 +18,6 @@
 
 /* A darkroom with one photograph lit, whatever the theme of the page. */
 .pswp {
-  --canvas: #0a0a0a;
-  --ink: #f2f1ee;
-  --muted: #8a8984;
   --pswp-bg: var(--canvas);
   --pswp-placeholder-bg: transparent;
   --pswp-error-text-color: var(--muted);

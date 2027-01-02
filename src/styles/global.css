@@ -26,8 +26,7 @@
 
 :root {
   /* Colour */
-  --canvas: #f8f7f4;
-  --surface: #fff;
+  --canvas: #fff;
   --ink: #141413;
   --muted: #6e6d68;
   --line: rgb(20 20 19 / 0.08);
@@ -68,9 +67,10 @@
   --ease: cubic-bezier(0.2, 0, 0, 1);
 }
 
-:root[data-theme='dark'] {
+/* A grey black, not a pure one. The viewer has it on a white page too. */
+:root[data-theme='dark'],
+.pswp {
   --canvas: #0d0d0d;
-  --surface: #151515;
   --ink: #f2f1ee;
   --muted: #8a8984;
   --line: rgb(255 255 255 / 0.08);

@@ -4,14 +4,14 @@
 
 An open-source gallery for photographers. Fast, static, and true to the colours of the photographs.
 
-![The home page of cloud.filmz: album covers hang in pairs on a warm white page, a large one beside a small one, each with its title in a light Mincho below](docs/home.jpg)
+![The home page of cloud.filmz: a large photo on a dark wall with the name of the gallery beside it, and below it the first of many photos, close together and grouped by album](docs/home.jpg)
 
 See it live at [gallery.imshao.dev](https://gallery.imshao.dev).
 
 ## What you get
 
-- **Albums like pictures on a wall.** Their covers hang in pairs, a large one beside a small one, each in the shape the photo was taken in.
-- **Photos in rows with a rhythm.** Two large ones, then three small ones, worked out for any mix of wide and upright frames. They are never cropped and never leave your order.
+- **Photos from the first second.** One large cover opens the home page, another one on every visit. Right below it hang all your photos, close together and grouped by album.
+- **Rows that fit.** They are worked out for any mix of wide and upright frames and for every screen. Photos are never cropped and never leave your order.
 - **A viewer that behaves.** One photo in the dark with its caption below, and nothing on top of it. Swipe, pinch, arrow keys. The address follows the photo, so every photo can be shared and the back button works.
 - **A light wall or a darkroom.** You choose what visitors see first, and they can switch.
 - **Titles in real type.** A light Mincho for Japanese, Chinese and Latin titles. Each page carries only the characters it needs, a few KB instead of 8 MB.

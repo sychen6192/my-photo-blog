@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- The home page shows every photo. One large cover opens it, another one on every visit, and below it hang all albums, newest first, with little space between the photos.
+- Photos open in the viewer right from the home page, and it goes on from one album to the next.
+- On the home page the header stays at the top and names the album on screen.
+
 ## 2.0.0
 
 A new design: quiet type, plenty of room, and nothing on top of a photo.

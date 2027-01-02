@@ -33,12 +33,12 @@ Publishing in Sanity calls a Cloudflare Deploy Hook on `main`, which rebuilds th
 
 ### Pages
 
-- `/`: albums, newest first (`date`, or else when the album was created). `pairCovers` (`src/lib/covers.ts`) hangs their covers in pairs at build time, a large one beside a small one
-- `/albums/<slug>/`: the title and introduction, the photos, then a link to the next album. `composeWall` (`src/lib/wall.ts`) finds the rows for phones, tablets and wide screens at build time; CSS variables on each `Frame` carry the widths
+- `/`: one large cover (`Opening.astro`), another one on every visit, then every photo of every album, newest album first (`date`, or else when the album was created). A short script picks the cover before the first paint. `src/scripts/home.ts` names the album that is on screen in the header, which stays at the top on this page only
+- `/albums/<slug>/`: the title and introduction, the photos, then a link to the next album. `src/lib/wall.ts` finds the rows for each kind of screen at build time, `ALBUM` here and `HOME` on the home page; CSS variables on each `Frame` carry the widths
 - `/albums/<slug>/<photo>/`: one page per photo, and the target of every shared link
 - `/rss.xml`, `/robots.txt`: generated
 
-The viewer (`src/scripts/viewer.ts`, PhotoSwipe) opens on top of the album page and keeps the address in step with the photo. Camera data comes from `data-camera` on each `Frame` and stays closed until a visitor asks for it. A hidden copy of the label measures the room each photo's text needs, so the text never touches the photo.
+The viewer (`src/scripts/viewer.ts`, PhotoSwipe) opens on top of the page, for all photos inside `Viewer.astro`, and keeps the address in step with the photo. Camera data comes from `data-camera` on each `Frame` and stays closed until a visitor asks for it. A hidden copy of the label measures the room each photo's text needs, so the text never touches the photo.
 
 `src/lib/display-font.ts` cuts the title typeface down to the characters in a page's `display` prop and inlines it. Text set in `--serif` that is missing from that prop falls back to a system font.
 
@@ -64,10 +64,10 @@ The bucket is public, so originals must not go there. `src/sanity/lib/prepare.ts
 
 `DESIGN.md` has the values and the reasons.
 
-- Two themes: a gallery wall (`light`, the default) and a darkroom (`dark`). The photographs are the only colour. The viewer is dark in both.
-- No filters, rounded corners, shadows or accent colour. Nothing lies over a photo, no text and no shade. Under the pointer it gets a thin line around it, no more.
+- Two themes: a gallery wall (`light`) and a darkroom (`dark`, which this gallery opens with). The photographs are the only colour. The viewer is dark in both.
+- No filters, rounded corners, shadows or accent colour. Nothing lies over a photo, no text and no shade. Under the pointer it gets a thin line around it, no more. The one exception is the grey light behind the large photo of a dark home page.
 - Photos are never cropped, covers included, and those in an album keep their order.
-- Titles are set in light Mincho, dates, counts and camera data in DM Mono, everything else in Inter and the system's own font. No other typefaces.
+- Titles are set in light Mincho, those on the home page in semi-bold Inter. Dates, counts and camera data are set in DM Mono, everything else in Inter and the system's own font. No other typefaces.
 - Every control is at least 44px high and has a visible focus. Motion respects `prefers-reduced-motion`.
-- Colours, spacing (`--space-*`), type (`font: var(--type-*)`) and easing are variables in `src/styles/global.css`. Use them, and nothing in between. Plain CSS, no framework. Layouts change at 760px and 1200px. Check 390, 768 and 1440px in both themes.
+- Colours, spacing (`--space-*`), type (`font: var(--type-*)`) and easing are variables in `src/styles/global.css`. Use them, and nothing in between. Plain CSS, no framework. Layouts change at 760px and 1200px, and the rows on the home page also at 1680px. Check 390, 768 and 1440px in both themes.
 - Visitor-facing text goes in `src/lib/i18n.ts` in every language.

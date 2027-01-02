@@ -1,0 +1,83 @@
+---
+/** A smaller entry for an album, for the older ones on the home page. */
+import type { Album } from '../lib/albums.ts';
+import { formatDate } from '../lib/i18n.ts';
+import { getSite } from '../lib/site.ts';
+import { albumTransition } from '../lib/text.ts';
+
+interface Props {
+  album: Album;
+}
+
+const { album } = Astro.props;
+const { cover } = album;
+const { locale, t } = await getSite();
+const facts = [
+  album.date && formatDate(album.date, locale, 'month'),
+  t.photos(album.photos.length),
+].filter(Boolean);
+---
+
+<article>
+  {cover && (
+    <img
+      src={cover.src}
+      srcset={cover.srcset}
+      sizes="(min-width: 760px) 33vw, 100vw"
+      width={cover.large.width}
+      height={cover.large.height}
+      alt={cover.alt}
+      loading="lazy"
+      decoding="async"
+      style={`background:${cover.color};${albumTransition(album.slug)}`}
+    />
+  )}
+  <h2>
+    <a href={album.href}>{album.title}</a>
+  </h2>
+  <p>{facts.join(', ')}</p>
+</article>
+
+<style>
+  article {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    gap: 0.75rem 1.5rem;
+  }
+  img {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+  h2,
+  p {
+    padding-inline: var(--edge);
+  }
+  h2 {
+    padding-right: 0;
+    font-size: 1.5rem;
+  }
+  h2 a {
+    text-decoration: none;
+  }
+  h2 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  p {
+    padding-left: 0;
+    color: var(--quiet);
+    font-size: var(--small);
+  }
+  @media (min-width: 760px) {
+    h2,
+    p {
+      padding-inline: 0.5rem;
+    }
+  }
+</style>

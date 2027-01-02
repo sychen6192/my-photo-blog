@@ -25,7 +25,7 @@ CI runs the same steps.
 
 ## What fits the project
 
-One rule decides most design questions: **nothing touches the photographs.** No filters, overlays, rounded corners, shadows or hover effects on them, no cropping, and no colour in the interface except the strips.
+One rule decides most design questions: **the photographs are the only colour and the only light.** No filters, rounded corners or shadows, no colour in the interface, and shade only where text needs it. Covers may be cropped to fill a screen, photos in an album never.
 
 - Every page has to work with a keyboard, with a screen reader and without JavaScript.
 - Text that visitors read belongs in `src/lib/i18n.ts`, in every language.

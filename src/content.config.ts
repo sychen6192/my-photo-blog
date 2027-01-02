@@ -40,8 +40,6 @@ const albums = defineCollection({
       sortKey: z.string(),
       cover: photo.optional(),
       photos: z.array(photo),
-      /** WebP as base64. */
-      strip: z.string(),
     });
   },
 });
@@ -55,7 +53,7 @@ const site = defineCollection({
     description: z.string(),
     owner: z.string(),
     locale: z.enum(['en', 'ja', 'zh-TW']),
-    wall: z.enum(['dark', 'light']),
+    theme: z.enum(['dark', 'light']),
     links: z.array(z.object({ label: z.string(), url: z.string() })),
     notice: z.string().optional(),
     request: z.string().optional(),

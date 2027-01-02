@@ -1,60 +1,116 @@
 ---
-import AlbumCover from '../components/AlbumCover.astro';
+import AlbumCard from '../components/AlbumCard.astro';
+import Chapter from '../components/Chapter.astro';
 import Base from '../layouts/Base.astro';
-import { getAlbums } from '../lib/albums.ts';
+import { getAlbums, type Album } from '../lib/albums.ts';
 import { getSite } from '../lib/site.ts';
 import { websiteData } from '../lib/structured-data.ts';
 
+/** The newest albums fill the screen one after another. Older ones follow as a list. */
+const CHAPTERS = 6;
+
 const albums = await getAlbums();
+const chapters = albums.slice(0, CHAPTERS);
+const older = albums.slice(CHAPTERS);
 const site = await getSite();
 const { t } = site;
+
+const anchor = (album: Album) => `album-${album.slug}`;
+const follower = (i: number) => {
+  const next = chapters[i + 1];
+  return next && { title: next.title, href: `#${encodeURIComponent(anchor(next))}` };
+};
 ---
 
 <Base
+  overlay={albums.length > 0}
   preview={albums.find((album) => album.cover)?.cover?.preview}
   display={albums.map((album) => album.title).join('') + (albums.length ? '' : t.noAlbums)}
   jsonLd={websiteData(site)}
 >
   <h1 class="visually-hidden">{site.name}</h1>
-  {albums.length ? (
-    <ol class="shelf" role="list">
-      {albums.map((album, i) => (
-        <li>
-          <AlbumCover album={album} lead={i === 0} />
-        </li>
-      ))}
-    </ol>
-  ) : (
+  {albums.length === 0 && (
     <div class="empty">
       <h2>{t.noAlbums}</h2>
       <p>{t.noAlbumsText}</p>
     </div>
   )}
+  <ol class="chapters" role="list">
+    {chapters.map((album, i) => (
+      <li id={anchor(album)}>
+        <Chapter album={album} first={i === 0} next={follower(i)} />
+      </li>
+    ))}
+  </ol>
+  {older.length > 0 && (
+    <ol class="older" role="list">
+      {older.map((album) => (
+        <li>
+          <AlbumCard album={album} />
+        </li>
+      ))}
+    </ol>
+  )}
 </Base>
 
 <style>
-  .shelf {
+  /* Each album stays in place while the next one slides over it. */
+  .chapters > li {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    min-height: 20rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .chapters > li {
+      position: relative;
+    }
+  }
+  /* The first picture settles into place while its title comes up. */
+  @media (prefers-reduced-motion: no-preference) {
+    .chapters :global(.first img) {
+      animation: settle 1.6s var(--ease);
+    }
+    .chapters :global(.first .text) {
+      animation: rise 1s 0.1s var(--ease) backwards;
+    }
+    :global(:active-view-transition) .chapters :global(.first :is(img, .text)) {
+      animation: none;
+    }
+  }
+  @keyframes settle {
+    from {
+      transform: scale(1.06);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(1rem);
+    }
+  }
+
+  .older {
+    position: relative;
     display: grid;
-    gap: 3rem;
-    padding-bottom: 4rem;
+    gap: 2.5rem 0.5rem;
+    padding: 4rem 0 2rem;
+    background: var(--ground);
   }
   .empty {
-    padding: 15vh var(--edge);
+    padding: 20vh var(--edge);
     color: var(--quiet);
   }
   .empty h2 {
     color: var(--ink);
-    font-family: var(--display);
-    font-size: 2rem;
+    font-size: 2.25rem;
   }
   @media (min-width: 760px) {
-    .shelf {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 4.5rem 3rem;
-      padding: 0.5rem var(--edge) 6rem;
-    }
-    .shelf > :first-child {
-      grid-column: 1 / -1;
+    .older {
+      grid-template-columns: repeat(auto-fill, minmax(22rem, 1fr));
+      gap: 3rem 0.5rem;
+      padding-inline: 0.5rem;
     }
   }
 </style>

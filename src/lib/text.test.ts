@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { photoId, plainText, readsVertically, shorten, titleFromSlug, uniqueIds } from './text.ts';
+import { photoId, plainText, shorten, titleFromSlug, typeWidth, uniqueIds } from './text.ts';
 
 describe('photoId', () => {
   it('uses the file name without folder or extension', () => {
@@ -45,15 +45,10 @@ describe('shorten', () => {
   });
 });
 
-describe('readsVertically', () => {
-  it('accepts short Japanese, Chinese and Korean titles', () => {
-    for (const title of ['関西旅行', '鳥取の旅', '伊豆行', 'ラーメン', '台灣東岸', '제주도']) {
-      expect(readsVertically(title)).toBe(true);
-    }
-  });
-  it('rejects Latin letters, digits and long titles', () => {
-    for (const title of ['Ridge lines', 'BE KOBE', '京都2026', 'あ'.repeat(13), '']) {
-      expect(readsVertically(title)).toBe(false);
-    }
+describe('typeWidth', () => {
+  it('counts kanji, kana and hangul as square and Latin letters as about half', () => {
+    expect(typeWidth('関西旅行')).toBeCloseTo(4, 0);
+    expect(typeWidth('제주도')).toBeCloseTo(3, 0);
+    expect(typeWidth('Ridge lines')).toBeCloseTo(6, 0);
   });
 });

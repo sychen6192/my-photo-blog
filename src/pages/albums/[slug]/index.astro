@@ -1,71 +1,55 @@
 ---
 import type { GetStaticPaths } from 'astro';
-import AlbumCover from '../../../components/AlbumCover.astro';
+import Chapter from '../../../components/Chapter.astro';
 import Frame from '../../../components/Frame.astro';
-import Strip from '../../../components/Strip.astro';
 import Base from '../../../layouts/Base.astro';
 import { getAlbums, type Album } from '../../../lib/albums.ts';
 import { formatDate } from '../../../lib/i18n.ts';
-import { composeRows, NARROW, WIDE } from '../../../lib/rows.ts';
 import { getSite } from '../../../lib/site.ts';
 import { albumData } from '../../../lib/structured-data.ts';
-import { readsVertically, titleTransition } from '../../../lib/text.ts';
+import { composeWall, NARROW, WIDE } from '../../../lib/wall.ts';
 
 export const getStaticPaths = (async () => {
   const albums = await getAlbums();
   return albums.map((album, i) => ({
     params: { slug: album.slug },
-    // The next album first, then the one before it.
-    props: {
-      album,
-      others: [...new Set([albums[i + 1] ?? albums[0], albums[i - 1] ?? albums.at(-1)])].filter(
-        (other) => other !== album,
-      ),
-    },
+    props: { album, next: albums.length > 1 ? albums[(i + 1) % albums.length] : undefined },
   }));
 }) satisfies GetStaticPaths;
 
 interface Props {
   album: Album;
-  others: Album[];
+  next?: Album;
 }
 
-const { album, others } = Astro.props;
+const { album, next } = Astro.props;
 const site = await getSite();
 const { locale, t } = site;
+const { photos } = album;
 
-const [first, ...rest] = album.photos;
-const items = rest.map((photo) => ({
+const items = photos.map((photo) => ({
   ratio: photo.width / photo.height,
   featured: photo.featured,
 }));
-const wide = composeRows(items, WIDE);
-const narrow = composeRows(items, NARROW);
+const wide = composeWall(items, WIDE);
+const narrow = composeWall(items, NARROW);
 
-const vertical = readsVertically(album.title);
-/** One short paragraph joins the title. Anything longer, or with links, gets its own block below. */
-const aside =
-  album.summary.length <= 120 && !/<(?:a|h\d|ul|ol|blockquote)\b|<\/p>\s*<p/.test(album.intro);
+/** A short introduction stands under the title. A longer one, or one with links, comes before the photos. */
+const long =
+  album.summary.length > 120 || /<(?:a|h\d|ul|ol|blockquote)\b|<\/p>\s*<p/.test(album.intro);
 const facts = [
   album.location,
   album.date && formatDate(album.date, locale, 'month'),
-  t.photos(album.photos.length),
+  t.photos(photos.length),
 ].filter(Boolean);
-
-// Photos that hang alone show their name in the title typeface.
-const labels = rest.filter((_, i) => wide[i].count === 1).map((photo) => photo.title ?? '');
 ---
 
 <Base
   title={album.title}
   description={album.summary || `${album.title}, ${facts.join(', ')}`}
-  preview={(album.cover ?? first)?.preview}
-  display={[
-    album.title,
-    ...others.map((other) => other.title),
-    ...labels,
-    album.intro.includes('<h') ? album.summary : '',
-  ].join('')}
+  preview={(album.cover ?? photos[0])?.preview}
+  overlay
+  display={[album.title, next?.title, album.intro.includes('<h') ? album.summary : ''].join('')}
   jsonLd={albumData(site, album)}
 >
   <article
@@ -76,212 +60,81 @@ const labels = rest.filter((_, i) => wide[i].count === 1).map((photo) => photo.t
     data-next={t.next}
     data-error={t.loadFailed}
   >
-    {first && (
-      <div class="bar">
-        <Strip album={album} links="frames" />
-      </div>
-    )}
-
-    <div
-      class:list={['opening', vertical ? 'vertical' : 'horizontal']}
-      style={`--ratio:${first ? (first.width / first.height).toFixed(4) : 1.5};--chars:${[...album.title].length}`}
-    >
-      <header>
-        <h1 class:list={[{ 'vertical-text': vertical }]} style={titleTransition(album.slug)}>
-          {album.title}
-        </h1>
-        {aside && album.summary && (
-          <p class:list={['intro', { 'vertical-text': vertical }]}>{album.summary}</p>
-        )}
-        <ul class="facts">
-          {facts.map((fact) => (
-            <li>{fact}</li>
-          ))}
-        </ul>
-      </header>
-      {first ? <Frame photo={first} index={0} eager /> : <p class="empty">{t.noPhotos}</p>}
+    <div class="opening">
+      <Chapter album={album} opening first />
     </div>
-
-    {!aside && <div class="prose" set:html={album.intro} />}
-
-    <div class="frames">
-      {rest.map((photo, i) => (
-        <Frame photo={photo} index={i + 1} wide={wide[i]} narrow={narrow[i]} eager={i < 2} />
-      ))}
+    <div class="photos">
+      {long && <div class="prose" set:html={album.intro} />}
+      {photos.length > 0 ? (
+        <div class="wall">
+          {photos.map((photo, i) => (
+            <Frame photo={photo} index={i} wide={wide[i]} narrow={narrow[i]} eager={i < 3} />
+          ))}
+        </div>
+      ) : (
+        <p class="empty">{t.noPhotos}</p>
+      )}
     </div>
   </article>
 
-  {others.length > 0 && (
-    <aside aria-labelledby="others">
-      <h2 id="others" class="visually-hidden">
-        {t.otherAlbums}
-      </h2>
-      <div class="others">
-        {others.map((other) => (
-          <AlbumCover album={other} heading="h3" />
-        ))}
-      </div>
+  {next && (
+    <aside aria-label={t.nextAlbum}>
+      <Chapter album={next} label={t.nextAlbum} />
     </aside>
   )}
 </Base>
 
 <script>
-  import '../../../scripts/strip.ts';
   import '../../../scripts/viewer.ts';
 </script>
 
 <style>
-  /* The strip stays in view and doubles as a map of the album. */
-  .bar {
+  /* The photos slide over the opening picture. Their first row shows from the start. */
+  .opening {
     position: sticky;
     top: 0;
-    z-index: 2;
-    --strip: 1.375rem;
-    background: var(--wall);
+    height: calc(100vh - 5rem);
+    height: calc(100svh - 5rem);
+    min-height: 18rem;
   }
-
-  .opening {
+  .photos {
+    position: relative;
+    background: var(--ground);
+  }
+  .wall {
     display: grid;
-    container-type: inline-size;
+    grid-template-columns: repeat(120, minmax(0, 1fr));
+    padding: calc(var(--gap) / 2) 0;
   }
-  h1 {
-    font-family: var(--display);
-    line-height: 1.06;
-  }
-  .intro,
-  .facts {
-    color: var(--quiet);
-    font-size: var(--small);
-  }
-  .facts {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0 1.25em;
-  }
+  .prose,
   .empty {
     padding: 4rem var(--edge);
+  }
+  .empty {
     color: var(--quiet);
   }
-
-  /* Phones: the first photo fills the width and the title hangs below it. */
-  header {
-    order: 1;
-    padding: 1.5rem var(--edge) 2.5rem;
-  }
-  .horizontal h1 {
-    font-size: clamp(2.25rem, 11cqw, 3.25rem);
-  }
-  .horizontal .intro {
-    margin: 0.5rem 0;
-  }
-  .vertical header {
-    display: flex;
-    flex-direction: row-reverse;
-    gap: 1rem;
-  }
-  .vertical h1 {
-    font-size: min(3.25rem, 22rem / var(--chars));
-  }
-  .vertical .intro {
-    max-height: 14rem;
-    line-height: 1.95;
-  }
-  .vertical .facts {
-    flex-direction: column;
-    margin-right: auto;
-  }
-  .prose {
-    padding: 0 var(--edge) 2.5rem;
-  }
-
-  .frames {
-    display: flex;
-    flex-wrap: wrap;
-    --gap: 0.1875rem;
-    gap: 1.5rem var(--gap);
-  }
-
-  .others {
-    display: grid;
-    gap: 3rem;
-    margin-top: 5rem;
-    padding-bottom: 4rem;
+  aside {
+    position: relative;
+    height: 80vh;
+    height: 80svh;
+    min-height: 18rem;
+    margin-top: 4rem;
   }
 
   @media (min-width: 760px) {
-    .bar {
-      --strip: 1.875rem;
-      padding-inline: var(--edge);
-    }
-    .opening,
-    .frames,
-    .others {
-      margin-inline: var(--edge);
-    }
-    .opening {
-      padding-top: 1.75rem;
-    }
-    header {
-      padding: 0;
-    }
-    .vertical.opening {
-      --tall: min(var(--fit), (100cqw - 15.25rem) / var(--ratio));
-      grid-template-columns: minmax(0, calc(var(--fit) * var(--ratio))) minmax(13rem, 1fr);
-      gap: 2.25rem;
-    }
-    .vertical header {
-      position: relative;
-      gap: 1.25rem;
-    }
-    .vertical h1 {
-      font-size: min(6rem, var(--tall) / var(--chars) / 1.06);
-    }
-    .vertical .intro {
-      max-height: var(--tall);
-      margin-top: 0.25rem;
-    }
-    .vertical .facts {
-      position: absolute;
-      right: 0;
-      bottom: 0;
-      align-items: flex-end;
-    }
-    .horizontal header {
-      order: -1;
-      display: grid;
-      grid-template-columns: 1fr auto;
-      align-items: baseline;
-      gap: 0.5rem 2rem;
-      padding-block: 1.5rem 2rem;
-    }
-    .horizontal h1 {
-      font-size: clamp(3rem, 7cqw, 6rem);
-    }
-    .horizontal .intro {
-      grid-column: 1 / -1;
-      max-width: 38em;
-      margin: 0;
-      color: var(--ink);
-      font-size: 1rem;
-    }
-    .horizontal .facts {
-      grid-area: 1 / 2;
-      justify-content: flex-end;
+    .wall {
+      --gap: 0.5rem;
+      padding: calc(var(--gap) / 2);
     }
     .prose {
-      margin-inline: var(--edge);
-      padding: 3rem 0 0.5rem;
+      margin-inline: auto;
+      padding-block: 6rem;
+      font-size: 1.125rem;
     }
-    .frames {
-      --gap: 1.25rem;
-      gap: 2.5rem var(--gap);
-      margin-top: 2.5rem;
-    }
-    .others {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 3rem;
-      margin-top: 8rem;
-      padding-bottom: 6rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .opening {
+      position: relative;
     }
   }
 </style>

@@ -66,7 +66,7 @@ async function loadAlbum(root: string, folder: string, slug: string, context: Lo
       return { name, version: `${name} ${mtimeMs} ${size}`, load: () => readFile(file) };
     }),
   );
-  const images = await inspectAlbum(slug, files, context);
+  const measured = await inspectAlbum(slug, files, context);
   const ids = uniqueIds(names.map(photoId));
   const photos = await Promise.all(
     names.map(async (name, i) => {
@@ -77,7 +77,7 @@ async function loadAlbum(root: string, folder: string, slug: string, context: Lo
         : {};
       return {
         ...camera,
-        ...images.photos[i],
+        ...measured[i],
         ...details.photos[name],
         id: ids[i],
         file: `./${name}`,
@@ -101,7 +101,6 @@ async function loadAlbum(root: string, folder: string, slug: string, context: Lo
     sortKey: date ?? '',
     cover: photos[Math.max(0, names.indexOf(details.cover ?? ''))],
     photos,
-    strip: images.strip,
   };
   // Image paths are resolved next to this file, whether or not it exists.
   const filePath = path.relative(root, page).split(path.sep).join('/');

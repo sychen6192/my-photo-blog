@@ -4,18 +4,17 @@
 
 給攝影師用的開源相簿網站。純靜態、速度快，照片的顏色原樣呈現。
 
-![cloud.filmz 首頁：神戶港夜景的大圖，旁邊是直排的相簿標題](docs/home.jpg)
+![cloud.filmz 首頁：神戶港的夜景填滿整個畫面，左下是細明體的相簿標題](docs/home.jpg)
 
 實際網站：[gallery.imshao.dev](https://gallery.imshao.dev)
 
 ## 特色
 
-- **照片上不放任何東西。** 沒有濾鏡、遮罩、圓角或陰影，不裁切，也不打亂你排的順序。
-- **像攝影集一樣的節奏。** 單張、兩張、三張輪流出現，橫幅直幅怎麼混都排得整齊。
-- **底片條。** 每張照片各取一段，接成一條。它會標出畫面上正在看的是哪幾張，點一下就能跳到任何一張。
+- **相簿像電影一樣開場。** 封面填滿整個螢幕，手機也是，往下滑時下一本會蓋上來。
+- **沒有空隙的照片牆。** 大圖小圖輪流出現，橫幅直幅怎麼混都排得整齊。相簿裡的照片不裁切，也不打亂你排的順序。
 - **好用的檢視器。** 可以滑動、雙指縮放、用方向鍵切換。網址跟著照片走，每一張都能單獨分享，返回鍵也正常。
-- **亮色和深色牆面。** 你決定第一眼看到的顏色，訪客可以自己切換。
-- **真正的標題字體。** 短的中日韓標題會直排，每一頁只帶用得到的字，通常不到 20 KB。
+- **黑底或白底。** 一個設定，整個網站跟著換。
+- **真正的標題字體。** 中日英文標題都用細明體，每一頁只帶用得到的字，幾 KB 就夠，不用載入 8 MB。
 - **自動讀相機資料。** 拍攝參數、相機、鏡頭、日期。不會讀 GPS 位置。
 - **可以談授權。** 每張照片都帶版權和授權資料，支援 Google 圖片的「可授權」標記，也能放詢問連結。
 - **人人可用。** 支援鍵盤和螢幕閱讀器，每次改動都用 axe 檢查。關掉 JavaScript 也能看。
@@ -104,7 +103,7 @@ flowchart LR
 
 接著打開網站的 `/admin`：
 
-- **網站設定**：名稱、介紹、關於頁、連結、授權說明、語言和牆面。
+- **網站設定**：名稱、介紹、關於頁、連結、授權說明、語言和背景顏色。
 - **相簿**：輸入資料夾，例如 `izu/`，按「匯入整個資料夾」，照片會連同相機資料一起加進來。重複匯入只會加入新檔案。
 
 訪客看到的是縮圖，但知道檔名的人可以直接打開 bucket 裡的原圖，而相機的檔名是流水號，很好猜。上傳你願意公開的尺寸就好，或是[限制原圖的存取](https://developers.cloudflare.com/images/optimization/transformations/control-origin-access/)。
@@ -126,7 +125,7 @@ images: {
 
 - **顏色和尺寸**：`src/styles/global.css` 最上面的變數。
 - **標題字體**：安裝任何含 TTF 或 OTF 的字體套件，再改 `src/lib/display-font.ts` 的 `FONT`。
-- **相簿頁的節奏**：`src/lib/rows.ts` 的 `WIDE` 和 `NARROW`。
+- **相簿頁的節奏**：`src/lib/wall.ts` 的 `WIDE` 和 `NARROW`。
 - **文字和語言**：`src/lib/i18n.ts`。
 
 ## 指令
@@ -148,7 +147,7 @@ images: {
 
 - **照片**：gallery.imshao.dev 和截圖裡的照片屬於 © cloud.filmz，不在授權範圍內。
 - **範例圖片**：`content/albums` 裡的圖是程式產生的，屬於公眾領域（[CC0](https://creativecommons.org/publicdomain/zero/1.0/)）。
-- **字體**：Zen Antique 和 Zen Kaku Gothic New，採用 [SIL Open Font License](https://openfontlicense.org)。
+- **字體**：Noto Serif JP 和 Inter，採用 [SIL Open Font License](https://openfontlicense.org)。
 - **檢視器**：[PhotoSwipe](https://photoswipe.com)，MIT 授權。
 
 歡迎貢獻，請看 [CONTRIBUTING.md](CONTRIBUTING.md)。

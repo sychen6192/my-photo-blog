@@ -1,6 +1,6 @@
-/* The viewer takes its colours from the wall. */
+/* The viewer is the same room with one photograph lit. */
 .pswp {
-  --pswp-bg: var(--wall);
+  --pswp-bg: var(--ground);
   --pswp-placeholder-bg: transparent;
   --pswp-icon-color: var(--ink);
   --pswp-error-text-color: var(--quiet);
@@ -12,6 +12,7 @@
   padding-inline: max(var(--edge), env(safe-area-inset-left)) 0;
   color: var(--quiet);
   font-size: var(--small);
+  font-variant-numeric: tabular-nums;
   line-height: 60px;
   text-shadow: none;
   opacity: 1;
@@ -24,7 +25,7 @@
 }
 .pswp__button,
 .pswp__button:active {
-  opacity: 0.85;
+  opacity: 0.8;
 }
 .pswp__button:hover {
   opacity: 1;
@@ -41,29 +42,24 @@
   position: absolute;
   inset: auto 0 0;
   display: grid;
+  align-items: baseline;
   gap: 0 2rem;
-  padding: 0.75rem 0 env(safe-area-inset-bottom);
-  background: var(--wall);
+  padding: 1rem var(--edge) max(1.25rem, env(safe-area-inset-bottom));
   color: var(--ink);
-  font-size: var(--small);
-  line-height: 1.5;
-  --strip: 1.375rem;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  transition: opacity 0.2s;
 }
 .pswp__label p {
   overflow: hidden;
-  padding-inline: var(--edge);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .pswp__label p + p {
-  min-height: 1.5em;
+  min-height: 1.6em;
   color: var(--quiet);
-}
-.pswp__label .strip {
-  margin-top: 0.75rem;
-}
-.pswp__label .strip a {
-  cursor: pointer;
+  font-size: var(--small);
+  font-variant-numeric: tabular-nums;
 }
 
 /* Controls fade with the rest when a visitor taps the photo. */
@@ -71,20 +67,10 @@
   opacity: 0;
   pointer-events: none;
 }
-.pswp__label {
-  transition: opacity 0.2s;
-}
 
 @media (min-width: 760px) {
   .pswp__label {
     grid-template-columns: minmax(0, 1fr) auto;
-    padding: 0.75rem var(--edge) 1.25rem;
-    --strip: 1.875rem;
-  }
-  .pswp__label p {
-    padding: 0;
-  }
-  .pswp__label .strip {
-    grid-column: 1 / -1;
+    padding-block: 0 1.25rem;
   }
 }

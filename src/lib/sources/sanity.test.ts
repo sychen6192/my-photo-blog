@@ -14,7 +14,7 @@ const defaults: SiteSettings = {
   description: 'File description',
   owner: 'Owner',
   locale: 'ja',
-  wall: 'dark',
+  theme: 'dark',
   links: [],
 };
 const wide = await sharp({
@@ -79,7 +79,7 @@ describe('sanitySite', () => {
       description: 'File description',
       owner: 'Owner',
       locale: 'zh-TW',
-      wall: 'dark',
+      theme: 'dark',
       links: [{ label: 'Threads', url: 'https://threads.test' }],
       about: '<p>Salt &amp; &lt;b&gt;sand&lt;/b&gt;</p>',
     });
@@ -116,7 +116,6 @@ describe('sanityAlbums', () => {
     ]);
     expect(izu.photos[0].color).toMatch(/^#[bc]\w3\w2\w$/);
     expect(izu.cover.id).toBe('b');
-    expect(izu.strip).not.toBe('');
     expect(fetched).toHaveLength(3);
 
     await again();

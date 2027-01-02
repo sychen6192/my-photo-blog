@@ -4,9 +4,9 @@
 
 The first open-source release.
 
-- New design: photographs without filters or overlays, pages paced like a photo book, a strip that maps the album, a light and a dark wall.
+- New design: albums open on a full screen, photos hang on a wall without gaps, on black or white.
 - Every photo has its own address, with a viewer for swiping, zooming and keyboard use.
-- Site settings in the Studio: name, About page, links, licence terms, language and wall.
+- Site settings in the Studio: name, About page, links, licence terms, language and background.
 - Albums can also be plain folders in the repository, without Sanity or Cloudflare.
 - Interface in English, Japanese and Traditional Chinese.
 - Licence data for search engines, an RSS feed and link previews.

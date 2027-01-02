@@ -1,7 +1,7 @@
 /**
  * The title typeface, cut down to the characters a page needs.
  *
- * A full Japanese font is over 5 MB. A few titles need 3 to 20 KB, small enough
+ * A full Japanese font is about 8 MB. A few titles need 3 to 20 KB, small enough
  * to travel inside the page, so titles appear in the right type from the start.
  */
 import { readFile } from 'node:fs/promises';
@@ -10,7 +10,7 @@ import path from 'node:path';
 import subset from 'subset-font';
 
 /** To use another typeface, install its package and point this at a TTF or OTF file. */
-const FONT = '@expo-google-fonts/zen-antique/400Regular/ZenAntique_400Regular.ttf';
+const FONT = '@expo-google-fonts/noto-serif-jp/300Light/NotoSerifJP_300Light.ttf';
 
 let source: Promise<Buffer> | undefined;
 const made = new Map<string, Promise<string>>();

@@ -10,6 +10,12 @@ const year = new Date().getFullYear();
     © {year} {owner}
   </p>
   <ul>
+    <li>
+      <a href="/">{t.albums}</a>
+    </li>
+    <li>
+      <a href="/about/">{t.aboutShort}</a>
+    </li>
     {links.map(({ url, label }) => (
       <li>
         <a href={url} rel="me">
@@ -25,17 +31,29 @@ const year = new Date().getFullYear();
 
 <style>
   footer {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: space-between;
-    gap: 0.5rem 2rem;
-    padding: 1.5rem var(--edge) max(1.5rem, env(safe-area-inset-bottom));
+    gap: 0.25rem 2rem;
+    padding: 2rem var(--edge) max(2rem, env(safe-area-inset-bottom));
+    background: var(--ground);
     color: var(--quiet);
     font-size: var(--small);
   }
   ul {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
+    gap: 0 1.75rem;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    text-decoration: none;
+  }
+  a:hover {
+    color: var(--ink);
   }
 </style>

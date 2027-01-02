@@ -33,7 +33,7 @@ type SanitySettings = { [K in keyof SiteSettings]?: SiteSettings[K] | null } & {
 };
 
 const SETTINGS = `*[_id == "siteSettings"][0]{
-  name, description, owner, locale, wall, about, notice, request,
+  name, description, owner, locale, theme, about, notice, request,
   "links": links[defined(label) && defined(url)]{ label, url }
 }`;
 
@@ -108,8 +108,8 @@ export function sanityAlbums(source: SanitySource): Loader {
             load: async () => Buffer.from(await (await get(url)).arrayBuffer()),
           };
         });
-        const images = await inspectAlbum(album.slug, files.slice(0, keys.length), context);
-        const coverImages = extraCover.length
+        const measured = await inspectAlbum(album.slug, files.slice(0, keys.length), context);
+        const coverMeasured = extraCover.length
           ? await inspectAlbum(`${album.slug}/cover`, files.slice(keys.length), context)
           : undefined;
 
@@ -118,7 +118,7 @@ export function sanityAlbums(source: SanitySource): Loader {
           const { filename, width, height, ...rest } = photo;
           // Sizes stored by the importer are exact; the small copy is rounded to whole pixels.
           const size = width && height ? { width, height } : undefined;
-          return { ...present(rest), ...images.photos[i], ...size, id: ids[i], key: filename };
+          return { ...present(rest), ...measured[i], ...size, id: ids[i], key: filename };
         });
 
         const data = {
@@ -126,11 +126,10 @@ export function sanityAlbums(source: SanitySource): Loader {
           intro: album.description ? toHTML(album.description) : '',
           published: album.createdAt,
           sortKey: album.date || album.createdAt,
-          cover: coverImages
-            ? { ...coverImages.photos[0], id: 'cover', key: coverKey }
+          cover: coverMeasured
+            ? { ...coverMeasured[0], id: 'cover', key: coverKey }
             : photos.find((photo) => photo.key === coverKey),
           photos,
-          strip: images.strip,
         };
         store.set({ id: album.slug, data: await parseData({ id: album.slug, data }) });
       }

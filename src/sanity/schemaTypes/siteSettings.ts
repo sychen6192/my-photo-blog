@@ -2,7 +2,7 @@ import { defineArrayMember, defineField, defineType } from 'sanity';
 import gallery from '#gallery';
 import { t } from '../strings';
 
-const { name, description, owner, locale, wall, links, notice, request } = gallery.site;
+const { name, description, owner, locale, theme, links, notice, request } = gallery.site;
 
 /** One document with the id `siteSettings`. Empty fields fall back to gallery.config.ts. */
 export const siteSettings = defineType({
@@ -15,7 +15,7 @@ export const siteSettings = defineType({
     description,
     owner,
     locale,
-    wall,
+    theme,
     links: links.map((link, i) => ({ _key: `link${i}`, _type: 'link', ...link })),
     ...(notice && { notice }),
     ...(request && { request }),
@@ -92,14 +92,13 @@ export const siteSettings = defineType({
       },
     }),
     defineField({
-      name: 'wall',
-      title: t.wall,
+      name: 'theme',
+      title: t.theme,
       type: 'string',
-      description: t.wallHelp,
       options: {
         list: [
-          { value: 'dark', title: t.wallDark },
-          { value: 'light', title: t.wallLight },
+          { value: 'dark', title: t.themeDark },
+          { value: 'light', title: t.themeLight },
         ],
         layout: 'radio',
         direction: 'horizontal',

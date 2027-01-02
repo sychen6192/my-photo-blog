@@ -42,8 +42,8 @@ if (album && links.length) {
     errorMsg: text.error,
     paddingFn: ({ x }) =>
       x >= 760
-        ? { top: 60, right: 76, bottom: 104, left: 76 }
-        : { top: 60, right: 0, bottom: 108, left: 0 },
+        ? { top: 64, right: 80, bottom: 64, left: 80 }
+        : { top: 60, right: 0, bottom: 88, left: 0 },
   });
 
   // The page already holds the addresses of every size.
@@ -64,25 +64,11 @@ if (album && links.length) {
         caption.setAttribute('aria-live', 'polite');
         label.append(caption, info);
 
-        const strip = document.querySelector<HTMLElement>('[data-strip]')?.cloneNode(true) as
-          HTMLElement | undefined;
-        if (strip) {
-          label.append(strip);
-          strip.addEventListener('click', (event) => {
-            event.preventDefault();
-            const slices = [...strip.querySelectorAll('a')];
-            const index = slices.indexOf(event.target as HTMLAnchorElement);
-            if (index >= 0) pswp.goTo(index);
-          });
-        }
-
         pswp.on('change', () => {
           const link = links[pswp.currIndex];
           const { exif, lens } = link.dataset;
           caption.textContent = link.querySelector('img')?.alt ?? '';
           info.textContent = [exif, lens].filter(Boolean).join(', ');
-          strip?.style.setProperty('--from', String(pswp.currIndex / links.length));
-          strip?.style.setProperty('--to', String((pswp.currIndex + 1) / links.length));
         });
       },
     });

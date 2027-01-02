@@ -21,15 +21,13 @@ export interface Photo extends Omit<PhotoData, 'file' | 'key' | 'alt'> {
   preview: { src: string; width: number; height: number };
 }
 
-export interface Album extends Omit<AlbumData, 'photos' | 'cover' | 'sortKey' | 'strip'> {
+export interface Album extends Omit<AlbumData, 'photos' | 'cover' | 'sortKey'> {
   slug: string;
   href: string;
   /** The introduction without markup. */
   summary: string;
   photos: Photo[];
   cover?: Photo;
-  /** Address of the frame strip. */
-  strip: string;
 }
 
 const WIDTHS = [400, 800, 1200, 1600, 2400];
@@ -83,7 +81,7 @@ async function resolvePhoto(photo: PhotoData, slug: string, fallbackAlt: string)
 }
 
 async function resolveAlbum({ id: slug, data }: CollectionEntry<'albums'>): Promise<Album> {
-  const { sortKey: _sortKey, cover, strip: _strip, photos: raw, ...rest } = data;
+  const { sortKey: _sortKey, cover, photos: raw, ...rest } = data;
   const { t } = await getSite();
   const photos = await Promise.all(
     raw.map((photo, i) => resolvePhoto(photo, slug, t.photoAlt(data.title, i + 1))),
@@ -97,7 +95,6 @@ async function resolveAlbum({ id: slug, data }: CollectionEntry<'albums'>): Prom
     photos,
     cover:
       coverIndex >= 0 ? photos[coverIndex] : cover && (await resolvePhoto(cover, slug, data.title)),
-    strip: `/albums/${encodeURIComponent(slug)}/strip.webp`,
   };
 }
 

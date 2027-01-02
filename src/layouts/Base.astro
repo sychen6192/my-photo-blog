@@ -1,6 +1,5 @@
 ---
-import '@fontsource/zen-kaku-gothic-new/latin-400.css';
-import '@fontsource/zen-kaku-gothic-new/latin-500.css';
+import interUrl from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import '../styles/global.css';
 import gallery from '#gallery';
 import Footer from '../components/Footer.astro';
@@ -19,28 +18,39 @@ interface Props {
   display?: string;
   /** schema.org data. */
   jsonLd?: object;
+  /** Lays the header over the picture that opens the page. */
+  overlay?: boolean;
   /** Keeps the page out of search results. */
   hidden?: boolean;
 }
 
-const { title, description, preview, display = '', jsonLd, hidden = false } = Astro.props;
+const {
+  title,
+  description,
+  preview,
+  display = '',
+  jsonLd,
+  overlay = false,
+  hidden = false,
+} = Astro.props;
 const site = await getSite();
 const fullTitle = title ? `${title} | ${site.name}` : site.name;
 const summary = shorten(description || site.description);
 const canonical = new URL(Astro.url.pathname, gallery.url).href;
 const fontCss = await displayFont(display);
-const wallColor = { dark: '#222222', light: '#f4f4f3' }[site.wall];
+const ground = { dark: '#000000', light: '#ffffff' }[site.theme];
 ---
 
 <!doctype html>
-<html lang={site.locale} data-wall={site.wall}>
+<html lang={site.locale} data-theme={site.theme}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={summary} />
     {hidden ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <meta name="theme-color" content={wallColor} />
+    <meta name="theme-color" content={ground} />
+    <link rel="preload" href={interUrl} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="alternate" type="application/rss+xml" title={site.name} href="/rss.xml" />
@@ -58,13 +68,6 @@ const wallColor = { dark: '#222222', light: '#f4f4f3' }[site.wall];
       </>
     )}
     <meta name="twitter:card" content={preview ? 'summary_large_image' : 'summary'} />
-    <script is:inline>
-      // Runs before the first paint, so a visitor's own choice never flashes.
-      try {
-        const wall = localStorage.getItem('wall');
-        if (wall === 'dark' || wall === 'light') document.documentElement.dataset.wall = wall;
-      } catch {}
-    </script>
     {fontCss && <style is:inline set:html={fontCss} />}
     {jsonLd && (
       <script
@@ -79,13 +82,26 @@ const wallColor = { dark: '#222222', light: '#f4f4f3' }[site.wall];
     <a class="skip" href="#content">
       {site.t.skip}
     </a>
-    <Header />
+    <Header overlay={overlay} />
     <main id="content" tabindex="-1">
       <slot />
     </main>
     <Footer />
   </body>
 </html>
+
+<script>
+  // Photos fade in over their own colour as they arrive. Without this script they just appear.
+  for (const photo of document.querySelectorAll<HTMLImageElement>('img[data-fade]')) {
+    if (photo.complete) continue;
+    photo.dataset.fade = 'out';
+    const show = () => {
+      photo.dataset.fade = 'in';
+    };
+    photo.addEventListener('load', show, { once: true });
+    photo.addEventListener('error', show, { once: true });
+  }
+</script>
 
 <style>
   .skip {
@@ -94,7 +110,7 @@ const wallColor = { dark: '#222222', light: '#f4f4f3' }[site.wall];
     z-index: 10;
     padding: 0.5rem 1rem;
     background: var(--ink);
-    color: var(--wall);
+    color: var(--ground);
     transform: translateY(-200%);
   }
   .skip:focus {
@@ -102,5 +118,16 @@ const wallColor = { dark: '#222222', light: '#f4f4f3' }[site.wall];
   }
   main:focus {
     outline: none;
+  }
+  :global(img[data-fade='out']) {
+    opacity: 0;
+  }
+  :global(img[data-fade='in']) {
+    animation: appear 0.5s;
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
   }
 </style>

@@ -21,25 +21,35 @@ test.describe('home', () => {
 
   test('leads to an album', async ({ page }) => {
     await page.goto('/');
-    await page.getByRole('link', { name: /After hours/ }).click();
+    await page.getByRole('link', { name: 'After hours', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('After hours');
+  });
+
+  test('moves on to the next album', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('link', { name: 'Still water', exact: true })).not.toBeInViewport();
+    await page.getByRole('link', { name: 'Next album: After hours' }).click();
+    await expect(page.locator('[id="album-after-hours"]')).toBeInViewport({ ratio: 0.99 });
+    await page.getByRole('link', { name: 'Next album: Still water' }).click();
+    await expect(page.locator('[id="album-still-water"]')).toBeInViewport({ ratio: 0.99 });
   });
 });
 
 test.describe('album', () => {
-  test('shows every photo in order, whole and side by side', async ({ page }) => {
+  test('shows every photo in order and whole', async ({ page }) => {
     await page.goto(ALBUM);
     const photos = await page.locator('[data-frame] img').evaluateAll(async (images) => {
       const boxes = [];
       for (const image of images as HTMLImageElement[]) {
         image.loading = 'eager';
         await image.decode();
-        const { left, right, top, width, height } = image.getBoundingClientRect();
+        const { left, right, top, bottom, width, height } = image.getBoundingClientRect();
         boxes.push({
           alt: image.alt,
           left,
           right,
           top,
+          bottom,
           stretch: width / height / (image.naturalWidth / image.naturalHeight),
         });
       }
@@ -56,12 +66,10 @@ test.describe('album', () => {
       'After dark',
     ]);
     for (const [i, photo] of photos.entries()) {
-      expect(photo.stretch).toBeCloseTo(1, 1);
+      // Whole: the box has the photo's own shape, give or take a pixel or two.
+      expect(Math.abs(photo.stretch - 1)).toBeLessThan(0.03);
       const before = photos[i - 1];
-      if (!before) continue;
-      const sameRow = Math.abs(photo.top - before.top) < 2;
-      if (sameRow) expect(photo.left).toBeGreaterThan(before.right);
-      else expect(photo.top).toBeGreaterThan(before.top);
+      if (before) expect(photo.left >= before.right || photo.top >= before.bottom).toBe(true);
     }
   });
 
@@ -78,18 +86,13 @@ test.describe('album', () => {
     expect(await page.evaluate(() => (window as any).shift)).toBeLessThan(0.02);
   });
 
-  test('marks the photos on screen in the strip', async ({ page }) => {
+  test('leads on to the next album', async ({ page }) => {
     await page.goto(ALBUM);
-    const strip = page.locator('.bar [data-strip]');
-    const lit = (side: string) =>
-      strip.evaluate(
-        (element, name) => Number((element as HTMLElement).style.getPropertyValue(name)),
-        side,
-      );
-    await expect.poll(() => lit('--from')).toBe(0);
-    await frame(page, '07-after-dark').scrollIntoViewIfNeeded();
-    await expect.poll(() => lit('--from')).toBeGreaterThan(0.5);
-    await expect.poll(() => lit('--to')).toBe(1);
+    await page
+      .getByRole('complementary', { name: 'Next album' })
+      .getByRole('link', { name: 'After hours' })
+      .click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('After hours');
   });
 });
 
@@ -122,13 +125,6 @@ test.describe('viewer', () => {
     await page.goForward();
     await expect(viewer(page)).toBeVisible();
     expect(path(page)).toBe(FIRST);
-  });
-
-  test('jumps to a photo picked in the strip', async ({ page }) => {
-    await page.goto(ALBUM);
-    await page.getByRole('link', { name: 'First light' }).click();
-    await page.locator('.pswp__label [data-strip] a').nth(4).click();
-    await expect.poll(() => path(page)).toBe(`${ALBUM}05-snow-light/`);
   });
 });
 
@@ -182,20 +178,15 @@ test('every photo can be reached without JavaScript', async ({ browser, baseURL 
   await context.close();
 });
 
-test('the wall keeps its colour from page to page', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('button', { name: 'Switch to a light wall' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-wall', 'light');
-  await page.goto(ALBUM);
-  await expect(page.locator('html')).toHaveAttribute('data-wall', 'light');
-  await expect(page.getByRole('button', { name: 'Switch to a dark wall' })).toBeVisible();
-});
-
-for (const wall of ['dark', 'light']) {
+for (const theme of ['dark', 'light']) {
   for (const address of ['/', ALBUM, FIRST, '/about/', '/no-such-page']) {
-    test(`${address} is accessible and fits the screen on a ${wall} wall`, async ({ page }) => {
-      await page.addInitScript((value) => localStorage.setItem('wall', value), wall);
+    test(`${address} is accessible and fits the screen on a ${theme} background`, async ({
+      page,
+    }) => {
       await page.goto(address);
+      await page.evaluate((value) => {
+        document.documentElement.dataset.theme = value;
+      }, theme);
       const { violations } = await new AxeBuilder({ page }).analyze();
       expect(
         violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(' ')}`),

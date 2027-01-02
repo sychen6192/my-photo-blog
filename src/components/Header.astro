@@ -1,15 +1,21 @@
 ---
 import { getSite } from '../lib/site.ts';
 
+interface Props {
+  /** Lies on top of the photograph that opens the page. */
+  overlay?: boolean;
+}
+
+const { overlay = false } = Astro.props;
 const { name, t } = await getSite();
 const here = Astro.url.pathname.replace(/\/?$/, '/');
 const links = [
   { href: '/', label: t.albums },
-  { href: '/about/', label: t.about },
+  { href: '/about/', label: t.aboutShort },
 ];
 ---
 
-<header>
+<header class:list={{ overlay }}>
   <a class="name" href="/">
     {name}
   </a>
@@ -20,84 +26,47 @@ const links = [
       </a>
     ))}
   </nav>
-  <button type="button" data-light={t.lightWall} data-dark={t.darkWall} hidden></button>
 </header>
 
 <style>
   header {
     display: flex;
     align-items: center;
-    gap: clamp(0.875rem, 2vw, 1.75rem);
-    padding: 1.125rem var(--edge);
-    font-size: var(--small);
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 0.75rem var(--edge);
   }
-  .name {
-    margin-right: auto;
-    font-size: 1.0625rem;
-    font-weight: 500;
+  .overlay {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 2;
+    color: #fff;
+    /* Stays on top while an album's picture travels underneath. */
+    view-transition-name: header;
   }
   nav {
     display: flex;
-    gap: inherit;
+    gap: 1.75rem;
+    font-size: 0.9375rem;
   }
   a {
-    padding-block: 0.5rem;
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     text-decoration: none;
     white-space: nowrap;
   }
-  a:hover,
+  .name {
+    font-size: 1.125rem;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  nav a {
+    opacity: 0.8;
+    transition: opacity 0.2s;
+  }
+  nav a:hover,
   nav a[aria-current] {
-    text-decoration: underline;
-    text-decoration-color: currentColor;
-  }
-
-  /* A paint chip in the colour of the other wall. */
-  button {
-    width: 2.75rem;
-    height: 2.75rem;
-    margin: -0.75rem -0.75rem -0.75rem calc(-0.25rem - 0.25vw);
-    padding: 0.875rem;
-  }
-  button[hidden] {
-    display: block;
-    visibility: hidden;
-  }
-  button::before {
-    content: '';
-    display: block;
-    width: 1rem;
-    height: 1rem;
-    background: #f4f4f3;
-    box-shadow: 0 0 0 1px var(--quiet);
-  }
-  :root[data-wall='light'] button::before {
-    background: #222;
+    opacity: 1;
   }
 </style>
-
-<script>
-  const root = document.documentElement;
-  const button = document.querySelector<HTMLButtonElement>('header button[data-light]');
-  const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
-
-  if (button) {
-    const describe = () => {
-      const label = root.dataset.wall === 'light' ? button.dataset.dark : button.dataset.light;
-      button.title = label ?? '';
-      button.setAttribute('aria-label', label ?? '');
-      if (themeColor) themeColor.content = getComputedStyle(root).getPropertyValue('--wall').trim();
-    };
-    button.addEventListener('click', () => {
-      const wall = root.dataset.wall === 'light' ? 'dark' : 'light';
-      root.dataset.wall = wall;
-      try {
-        localStorage.setItem('wall', wall);
-      } catch {
-        // Private browsing: the choice lasts for this page only.
-      }
-      describe();
-    });
-    describe();
-    button.hidden = false;
-  }
-</script>

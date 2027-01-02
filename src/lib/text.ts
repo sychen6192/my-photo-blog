@@ -56,21 +56,15 @@ export function shorten(text: string, max = 160): string {
   return `${space > max * 0.6 ? cut.slice(0, space) : cut}…`;
 }
 
-/**
- * Whether a title reads well set top to bottom, as on the cover of a Japanese
- * photo book. Only short titles made of kana, kanji or hangul do; Latin letters
- * and digits would lie on their side.
- */
-export function readsVertically(title: string): boolean {
-  return (
-    [...title].length <= 12 &&
-    /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー々〆、。・「」『』　]+$/u.test(
-      title,
-    )
-  );
+const SQUARE =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\u3000-\u303f\uff00-\uff60ー]/u;
+
+/** Rough width of a title in ems, to size it so that it fits. Latin letters are about half as wide as kanji. */
+export function typeWidth(title: string): number {
+  return [...title].reduce((width, character) => width + (SQUARE.test(character) ? 1.02 : 0.56), 0);
 }
 
-/** Lets an album's title move from the home page to the album's page. */
-export function titleTransition(slug: string): string {
-  return `view-transition-name:title-${slug.replace(/[^\p{L}\p{N}]+/gu, '-')}`;
+/** Names an album's picture, so that it travels from one page to the next. */
+export function albumTransition(slug: string): string {
+  return `view-transition-name:album-${slug.replace(/[^\p{L}\p{N}]+/gu, '-')}`;
 }

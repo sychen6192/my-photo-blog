@@ -27,17 +27,17 @@ A static Astro site (`output: 'static'`, no adapter), deployed to Cloudflare Wor
 2. `src/content.config.ts` defines two collections, `albums` and `site`. Their loaders are in `src/lib/sources/`:
    - `sanity.ts` queries the public dataset over HTTP. Settings come from the document `siteSettings`, field by field on top of the config.
    - `local.ts` reads `content/albums/<slug>/` (`album.md` and images) and `content/about.md`.
-3. `src/lib/inspect.ts` measures every photo (shape, average colour) and joins the strip. Results are cached in the content store until a photo changes. Hosted photos are measured on a 400px copy; sizes stored by the importer win.
+3. `src/lib/inspect.ts` measures every photo (shape, average colour). Results are cached in the content store until a photo changes. Hosted photos are measured on a 400px copy; sizes stored by the importer win.
 4. Pages call `getAlbums()` (`src/lib/albums.ts`) and `getSite()` (`src/lib/site.ts`). Never read `gallery.site` in a page.
 
 Publishing in Sanity calls a Cloudflare Deploy Hook on `main`, which rebuilds the site.
 
 ### Pages
 
-- `/`: albums, newest first (`date`, or else when the album was created)
-- `/albums/<slug>/`: `composeRows` (`src/lib/rows.ts`) places the photos for wide screens and phones at build time; CSS variables on each `Frame` carry the result
+- `/`: albums, newest first (`date`, or else when the album was created). The first six are full-screen `Chapter`s, which stick while the next one slides over them; older ones are `AlbumCard`s
+- `/albums/<slug>/`: the album's `Chapter`, then the photos, then the next album's `Chapter`. `composeWall` (`src/lib/wall.ts`) places the photos in a 120-column grid for wide screens and phones at build time; CSS variables on each `Frame` carry the result
 - `/albums/<slug>/<photo>/`: one page per photo, and the target of every shared link
-- `/albums/<slug>/strip.webp`, `/rss.xml`, `/robots.txt`: generated
+- `/rss.xml`, `/robots.txt`: generated
 
 The viewer (`src/scripts/viewer.ts`, PhotoSwipe) opens on top of the album page and keeps the address in step with the photo.
 
@@ -55,8 +55,10 @@ Field names are part of the live data. Add fields, do not rename or remove them.
 
 ## Design rules
 
-- Nothing touches the photographs: no filters, overlays, rounded corners, shadows, hover effects or cropping.
-- The interface is neutral. The only colour comes from the strips.
-- Short CJK titles are vertical (`readsVertically`), everything else is horizontal. Check both.
-- Colours, spacing and type are variables in `src/styles/global.css`. Plain CSS, no framework. Wide layout from 760px.
+- A dark room with a lit screen: the photographs are the only colour and the only light.
+- No filters, rounded corners, shadows or accent colour. Shade lies over a photo only where text stands on it.
+- Covers are cropped to fill the screen. Photos in an album are never cropped and keep their order.
+- Titles are set in light Mincho, everything else in Inter and the system's own font. No other typefaces.
+- Every control is at least 44px high and has a visible focus. Motion respects `prefers-reduced-motion`.
+- Colours, spacing, type and easing are variables in `src/styles/global.css`. Plain CSS, no framework. Wide layout from 760px. Check both, and both backgrounds (`theme`).
 - Visitor-facing text goes in `src/lib/i18n.ts` in every language.

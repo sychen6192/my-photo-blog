@@ -6,7 +6,7 @@
  */
 import type { Locale } from './i18n.ts';
 
-export type Wall = 'dark' | 'light';
+export type Theme = 'dark' | 'light';
 
 export interface ImageRequest {
   /** Width in pixels. Hosts must never enlarge a smaller original. */
@@ -53,8 +53,8 @@ export interface SiteSettings {
   owner: string;
   /** Language of the interface. */
   locale: Locale;
-  /** Wall colour for a first visit. Visitors can switch it. */
-  wall: Wall;
+  /** Colour behind the photographs. */
+  theme: Theme;
   /** Profiles and other sites, shown in the footer. */
   links: { label: string; url: string }[];
   /** Replaces the standard text about copyright. */
@@ -81,7 +81,7 @@ export interface GalleryConfig {
   site: SiteSettings;
 }
 
-type OptionalSetting = 'links' | 'wall';
+type OptionalSetting = 'links' | 'theme';
 type SiteOptions = Omit<SiteSettings, OptionalSetting> &
   Partial<Pick<SiteSettings, OptionalSetting>>;
 
@@ -92,7 +92,7 @@ export function defineGallery(
   if (!/^https?:\/\//.test(url)) {
     throw new Error(`gallery.config.ts: url must start with https:// (got "${options.url}")`);
   }
-  return { ...options, url, site: { wall: 'dark', links: [], ...options.site } };
+  return { ...options, url, site: { theme: 'dark', links: [], ...options.site } };
 }
 
 /** Albums are folders of photos in this repository. */
